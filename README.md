@@ -1,3 +1,13 @@
+# PrusaSlicer XL Sync pour Mac
+
+Fork expérimental de PrusaSlicer 3.0.0-beta1 pour la XL et la XL+ à cinq têtes. À la création d’un projet vide, il lit les filaments via Prusa Connect et associe chaque tête chargée à son extrudeur, son matériau et sa couleur.
+
+[Installation et test en français](doc/XL-Sync.md) · [Compilations Apple Silicon et DMG](https://github.com/Showy07/PrusaSlicer/actions/workflows/xl-macos.yml) · [Modifications par rapport à la bêta](https://github.com/Showy07/PrusaSlicer/compare/version_3.0.0-beta1...xl-sync)
+
+Les instructions générales de Prusa figurent ci-dessous. Les liens de téléchargement officiels fournissent la version de Prusa sans XL Sync.
+
+---
+
 ![PrusaSlicer logo](/resources/icons/PrusaSlicer_128px.png)
 
 # PrusaSlicer

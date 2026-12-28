@@ -1,5 +1,7 @@
 #include "Slic3r/Biz/PhysicalPrinter/XLFilamentSync.hpp"
 
+#include "Slic3r/Biz/ConnectPrinter/SelectionRefresh.hpp"
+
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -14,6 +16,28 @@ int main(int argc, char** argv)
 {
     if (argc != 2)
         return 2;
+    Slic3r::Biz::ConnectPrinter::SelectionRefresh refresh;
+    int hits = 0;
+    CHECK_XL(refresh.ticket() == 0);
+    refresh.request([&](bool) { hits += 100; });
+    const auto old = refresh.ticket();
+    refresh.request([&](bool ok) { hits += ok ? 1 : 10; });
+    const auto latest = refresh.ticket();
+    refresh.complete(old, true);
+    refresh.complete(0, true);
+    CHECK_XL(hits == 0);
+    refresh.complete(latest, true);
+    refresh.complete(latest, true);
+    CHECK_XL(hits == 1 && refresh.ticket() == 0);
+    refresh.request([&](bool ok) { hits += ok ? 1 : 10; });
+    refresh.complete(refresh.ticket(), false);
+    CHECK_XL(hits == 11);
+    refresh.request([&](bool) { ++hits; });
+    const auto logged_out = refresh.ticket();
+    refresh.request({});
+    refresh.complete(logged_out, true);
+    CHECK_XL(hits == 11);
+
     std::ifstream file(argv[1]);
     Json src;
     file >> src;

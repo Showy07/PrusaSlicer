@@ -2,6 +2,7 @@
 
 #include "Slic3r/Biz/ConnectPrinter/ConnectFavoriteMaterialService.hpp"
 #include "Slic3r/Biz/ConnectPrinter/ConnectPrinter.hpp"
+#include "Slic3r/Biz/ConnectPrinter/SelectionRefresh.hpp"
 #include "Slic3r/Biz/ConnectPrinter/ConnectPrinterUpdates.hpp"
 #include "Slic3r/Biz/Platform/IMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/UserAccount/IUserAccountListener.hpp"
@@ -99,7 +100,7 @@ private:
     size_t m_session_generation{0};
     bool m_refresh_in_flight{false};
     bool m_refresh_pending{false};
-    std::function<void(bool)> m_selection_ready;
+    SelectionRefresh m_selection;
     /** @brief The list was refused (401): fetch it again once the account has a new token. */
     bool m_list_refused{false};
 };

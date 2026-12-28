@@ -68,6 +68,7 @@ void ConnectPrinterService::fetch_printer_list(
     std::thread(
         [this,
          generation   = m_session_generation,
+         ticket       = m_selection.ticket(),
          url          = Network::ServiceConfig::instance().connect_printer_list_url(),
          access_token = m_user_account_interactor.access_token(),
          success_fn   = std::move(success_fn),
@@ -84,19 +85,20 @@ void ConnectPrinterService::fetch_printer_list(
 
             http->on_complete(
                 [this,
-                 generation,
+                 generation, ticket,
                  success_fn = std::move(success_fn)](std::string body, unsigned status)
                 {
                     SPDLOG_INFO("Connect printer list: HTTP {}, {} bytes", status, body.size());
-                    if (std::optional<std::vector<ConnectPrinter>> printers =
-                            parse_connect_printer_list(body))
-                    {
+                    auto printers = parse_connect_printer_list(body);
+                    if (printers || ticket) {
                         m_dispatcher.dispatch_on_main_thread(
-                            [this, generation, printers = std::move(*printers)]() mutable
+                            [this, generation, ticket, printers = std::move(printers)]() mutable
                             {
-                                if (generation == m_session_generation) {
-                                    apply_printer_list(std::move(printers));
-                                }
+                                if (generation != m_session_generation)
+                                    return;
+                                if (printers)
+                                    apply_printer_list(std::move(*printers));
+                                m_selection.complete(ticket, printers.has_value());
                             }
                         );
                     }
@@ -108,7 +110,7 @@ void ConnectPrinterService::fetch_printer_list(
 
             http->on_error(
                 [this,
-                 generation,
+                 generation, ticket,
                  access_token,
                  fail_fn = std::move(fail_fn)](std::string body, std::string error, unsigned status)
                 {
@@ -127,6 +129,12 @@ void ConnectPrinterService::fetch_printer_list(
                                 }
                             }
                         );
+                    }
+                    if (ticket && status != 401) {
+                        m_dispatcher.dispatch_on_main_thread([this, generation, ticket] {
+                            if (generation == m_session_generation)
+                                m_selection.complete(ticket, false);
+                        });
                     }
                     if (fail_fn) {
                         fail_fn("Connect HTTP request failed: " + error);
@@ -169,7 +177,7 @@ void ConnectPrinterService::on_user_account_id_success(bool is_refresh, const st
 
 void ConnectPrinterService::on_user_account_logged_out()
 {
-    m_selection_ready = {};
+    m_selection.request({});
     ++m_session_generation;
     m_refresh_in_flight = false;
     m_refresh_pending   = false;
@@ -242,7 +250,7 @@ void ConnectPrinterService::stop_updates()
 
 void ConnectPrinterService::refresh_for_selection(std::function<void(bool)> done)
 {
-    m_selection_ready = std::move(done);
+    m_selection.request(std::move(done));
     // Initial sign-in will fetch the list if the app has only just started.
     if (m_user_account_interactor.is_logged_in())
         request_printer_list_refresh();
@@ -272,13 +280,7 @@ void ConnectPrinterService::request_printer_list_refresh()
             }
         );
     };
-    fetch_printer_list(done, [this, done, generation = m_session_generation](const std::string& error) {
-        done(error);
-        m_dispatcher.dispatch_on_main_thread([this, generation] {
-            if (generation == m_session_generation && !m_refresh_in_flight && m_selection_ready)
-                std::exchange(m_selection_ready, {})(false);
-        });
-    });
+    fetch_printer_list(done, done);
 }
 
 void ConnectPrinterService::apply_printer_list(std::vector<ConnectPrinter> new_printers)
@@ -327,8 +329,6 @@ void ConnectPrinterService::apply_printer_list(std::vector<ConnectPrinter> new_p
             );
         }
     }
-    if (m_selection_ready && !m_refresh_pending)
-        std::exchange(m_selection_ready, {})(true);
 }
 
 void ConnectPrinterService::apply_state(const std::string& uuid, ConnectPrinterState state)

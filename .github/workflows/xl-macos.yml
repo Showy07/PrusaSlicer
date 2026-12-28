@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: xl-macos-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
   HOMEBREW_NO_AUTO_UPDATE: '1'
@@ -58,6 +58,16 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "build=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check XL selection and filament mapping before reserving a Mac
+        if: steps.version.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/include/nlohmann"
+          header="$RUNNER_TEMP/include/nlohmann/json.hpp"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/nlohmann/json/v3.12.0/single_include/nlohmann/json.hpp -o "$header"
+          echo "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63  $header" | sha256sum -c -
+          bash tools/xl-sync/test.sh "$RUNNER_TEMP/include"
 
   dependencies:
     needs: prepare
