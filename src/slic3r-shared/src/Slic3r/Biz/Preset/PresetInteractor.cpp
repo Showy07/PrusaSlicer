@@ -3839,6 +3839,12 @@ void PresetInteractor::set_enabled_extruders(const std::vector<bool>& enabled)
     m_backup_store.invalidate_backup(m_selected_project_id);
 }
 
+bool PresetInteractor::current_print_covers(const std::vector<bool>& enabled) const
+{
+    const auto& selected = selected_printer_preset();
+    return get_print_coverage_view(m_selected_project_id, selected).covers(selected.print.id, enabled);
+}
+
 bool PresetInteractor::has_common_print_preset(const std::vector<bool>& enabled) const
 {
     return get_print_coverage_view(m_selected_project_id, selected_printer_preset())

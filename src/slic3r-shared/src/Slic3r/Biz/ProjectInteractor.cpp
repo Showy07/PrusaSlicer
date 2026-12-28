@@ -142,7 +142,11 @@ void ProjectInteractor::initialize_bed(Domain::SelectionId project_id, Domain::S
 
 Domain::SelectionId ProjectInteractor::new_project()
 {
-    return new_project_with_modification([](auto& _){});
+    const auto id = new_project_with_modification([](auto& _){});
+    // Deliberately not in do_load_project: imports and restored projects own their settings.
+    if (selected_project_id() == id)
+        m_physical_printer_interactor.request_xl_sync(false);
+    return id;
 }
 
 Domain::SelectionId ProjectInteractor::new_project_with_modification(

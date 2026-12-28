@@ -258,7 +258,8 @@ std::string versioned_datadir_name()
         datadir_name += "-dev";
     }
 
-    return datadir_name;
+    // Do not migrate or overwrite settings of the official beta.
+    return datadir_name + "-XL-Sync";
 }
 } // namespace
 

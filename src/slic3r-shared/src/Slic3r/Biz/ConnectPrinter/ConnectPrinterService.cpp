@@ -169,6 +169,7 @@ void ConnectPrinterService::on_user_account_id_success(bool is_refresh, const st
 
 void ConnectPrinterService::on_user_account_logged_out()
 {
+    m_selection_ready = {};
     ++m_session_generation;
     m_refresh_in_flight = false;
     m_refresh_pending   = false;
@@ -239,6 +240,14 @@ void ConnectPrinterService::stop_updates()
     m_updates_access_token.clear();
 }
 
+void ConnectPrinterService::refresh_for_selection(std::function<void(bool)> done)
+{
+    m_selection_ready = std::move(done);
+    // Initial sign-in will fetch the list if the app has only just started.
+    if (m_user_account_interactor.is_logged_in())
+        request_printer_list_refresh();
+}
+
 void ConnectPrinterService::request_printer_list_refresh()
 {
     if (m_refresh_in_flight) {
@@ -263,7 +272,13 @@ void ConnectPrinterService::request_printer_list_refresh()
             }
         );
     };
-    fetch_printer_list(done, done);
+    fetch_printer_list(done, [this, done, generation = m_session_generation](const std::string& error) {
+        done(error);
+        m_dispatcher.dispatch_on_main_thread([this, generation] {
+            if (generation == m_session_generation && !m_refresh_in_flight && m_selection_ready)
+                std::exchange(m_selection_ready, {})(false);
+        });
+    });
 }
 
 void ConnectPrinterService::apply_printer_list(std::vector<ConnectPrinter> new_printers)
@@ -312,6 +327,8 @@ void ConnectPrinterService::apply_printer_list(std::vector<ConnectPrinter> new_p
             );
         }
     }
+    if (m_selection_ready && !m_refresh_pending)
+        std::exchange(m_selection_ready, {})(true);
 }
 
 void ConnectPrinterService::apply_state(const std::string& uuid, ConnectPrinterState state)

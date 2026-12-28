@@ -1,6 +1,10 @@
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterInteractor.hpp"
 
+#include "Slic3r/Biz/PhysicalPrinter/XLFilamentSync.hpp"
+#include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
+#include <chrono>
+#include <exception>
 #include "Slic3r/Biz/Preset/PresetSelectionCheck.hpp"
 #include "Slic3r/Biz/ProjectScoped.hpp"
 #include "Slic3r/Biz/UserAccount/UserAccountInteractor.hpp"
@@ -65,6 +69,7 @@ PhysicalPrinterInteractor::PhysicalPrinterInteractor(
     UserAccount::UserAccountInteractor& user_account_interactor
 ) :
     m_workbench(workbench),
+    m_project_interactor(project_interactor),
     m_project_contexts(std::make_unique<ProjectContexts>(project_interactor)),
     m_dispatcher(dispatcher),
     m_preset_interactor(preset_interactor),
@@ -273,6 +278,167 @@ bool PhysicalPrinterInteractor::pick_printer(
         [](auto* listener) { listener->on_physical_printer_picked(); }
     );
     return true;
+}
+
+namespace {
+
+// Cheap snapshot of the user-editable choices. Never apply a late response to
+// a different project, a changed palette or a newly imported model.
+std::vector<std::string> xl_selection(const Domain::ConfigContainer& cc)
+{
+    const auto& s = cc.selected_preset();
+    auto state = cc.project_settings().items.opt("extruder_colour").get<std::vector<std::string>>();
+    state.insert(state.end(), {s.hw_config.id, s.printer.id, s.print.id});
+    for (const auto& tool : s.tools)
+        state.push_back(tool.id);
+    for (size_t i = 0; i < s.materials.size(); ++i) {
+        state.push_back(s.materials[i].id);
+        state.emplace_back(s.material_matdb_uuid(i));
+        state.push_back(s.is_extruder_enabled(i) ? "1" : "0");
+    }
+    return state;
+}
+
+} // namespace
+
+void PhysicalPrinterInteractor::request_xl_sync(bool manual)
+{
+    auto warn = [this, manual](const std::string& message) {
+        SPDLOG_INFO("XL Sync: {}", message);
+        if (manual)
+            m_printer_preset_selector.warn(message);
+    };
+    const auto* cc = current_config_container();
+    if (!cc || m_project_interactor.selected_project_id() != m_current_project_id
+        || m_project_interactor.selected_config_container_id() != m_current_container_id)
+        return;
+    const auto& hw = cc->selected_preset().hw_config;
+    if (!XL::is_xl(hw.model.model) || hw.tool_count != XL::heads || !hw.feeders.empty()
+        || cc->selected_preset().materials.size() != XL::heads)
+        return;
+    if (!m_project_interactor.selected_project_is_empty() || !cc->virtual_extruders().empty())
+        return warn(_u8L("XL Sync requires an empty project without color mixes."));
+    if (manual && (!m_user_account_interactor.is_logged_in() || !is_connect_printer_selected()))
+        return warn(_u8L("Select your five-head XL in Prusa Connect first."));
+    if (!m_selected_uuid.empty() && !is_connect_printer_selected())
+        return;
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(45);
+    m_connect_printer_service.refresh_for_selection(
+        [this, manual, warn, deadline, project = m_current_project_id, container = m_current_container_id,
+         expected = m_selected_uuid, before = xl_selection(*cc)](bool ok)
+        {
+            if (m_current_project_id != project || m_current_container_id != container
+                || m_project_interactor.selected_project_id() != project
+                || m_project_interactor.selected_config_container_id() != container)
+                return;
+            if (!ok || std::chrono::steady_clock::now() > deadline)
+                return warn(_u8L("Could not refresh the printers in Prusa Connect."));
+            const auto* current = current_config_container();
+            if (!current || !m_project_interactor.selected_project_is_empty()
+                || !current->virtual_extruders().empty()
+                || !XL::is_xl(current->selected_preset().hw_config.model.model)
+                || current->selected_preset().materials.size() != XL::heads
+                || xl_selection(*current) != before)
+                return warn(_u8L("Project changed while waiting for Prusa Connect. Sync canceled."));
+
+            const auto& selected = current->selected_preset();
+            const auto* physical = selected_physical_printer_data();
+            if (!physical || !is_connect_printer(*physical) || has_unresolved_model(*physical)
+                || (!expected.empty() && expected != physical->uuid)
+                || !is_physical_printer_compatible(*physical, selected.hw_config))
+                return warn(_u8L("Check the selected XL and its five nozzles in Prusa Connect."));
+            if (!manual && !m_explicit_selection) {
+                size_t compatible = 0;
+                for (size_t i = 0; i < m_connect_printer_count; ++i)
+                    if (is_physical_printer_compatible(m_observable_list.at(i), selected.hw_config))
+                        ++compatible;
+                if (compatible != 1)
+                    return warn(_u8L("Select the XL to synchronize before continuing."));
+            }
+
+            const auto* printer = m_connect_printer_service.find(physical->uuid);
+            using State = ConnectPrinter::ConnectPrinterState;
+            if (!printer || (printer->state != State::Ready && printer->state != State::Idle
+                             && printer->state != State::Finished))
+                return warn(_u8L("Wait until the XL is online and idle."));
+            const auto plan = XL::read_plan(printer->json);
+            if (!plan)
+                return warn(_u8L("No loaded filament or incomplete data for the five XL heads."));
+            if (!m_preset_interactor.current_print_covers(plan->enabled))
+                return warn(_u8L("The current print preset does not support all loaded nozzles."));
+
+            // Resolve every slot before changing anything. A missing preset must
+            // not leave a partially updated project or a misleading color.
+            std::array<std::string, XL::heads> ids, links;
+            std::vector<std::string> colors(XL::heads);
+            auto& db = m_project_interactor.matdb_interactor();
+            for (size_t i = 0; i < XL::heads; ++i) {
+                if (m_preset_interactor.is_tool_material_preset_selected_and_dirty(
+                        selected.hw_config.id, selected.printer.id, selected.print.id,
+                        selected.materials[i].id, i))
+                    return warn(_u8L("Save or discard edited filament presets before syncing."));
+                if (!plan->enabled[i])
+                    continue;
+                const auto& slot = plan->slots[i];
+                colors[i] = slot.rgb;
+                MatDb::PresetMatches matches;
+                if (!slot.uuid.empty()) {
+                    try {
+                        if (auto mat = db.get_material_by_uuid(slot.uuid)) {
+                            matches = db.resolve_preset_matches(project, selected, i, *mat);
+                            if (colors[i].empty() && mat->primary_color)
+                                colors[i] = XL::rgb(mat->primary_color->color_rgba);
+                        }
+                    } catch (const std::exception&) {
+                        return warn(_u8L("Could not read the material database. Sync canceled."));
+                    }
+                }
+                const auto view = m_preset_interactor.get_material_presets_view(
+                    project, selected.hw_config.id, selected.printer.id, selected.print.id, i);
+                std::vector<XL::Candidate> choices;
+                for (const auto& [ref, runtime] : view.items()) {
+                    const auto& preset = ref.get();
+                    if (runtime && preset.id != selected.materials[i].id)
+                        continue;
+                    const auto type = preset.config_box().find("filament_type");
+                    if (!type.item || type.item->get<std::string>() != slot.type)
+                        continue;
+                    const std::string name{preset.short_name()};
+                    const auto match = std::find_if(matches.begin(), matches.end(),
+                        [&](const auto& m) { return m.preset_id == preset.id; });
+                    choices.push_back({preset.id, slot.type, name,
+                        match == matches.end() ? 0u : match->rank,
+                        name.starts_with("Generic ") ||
+                        Domain::Preset::get_feature<bool>(preset.features, "generic").value_or(false)});
+                }
+                const auto* best = XL::choose(choices, slot, selected.materials[i].id);
+                if (!best) {
+                    const auto message = _u8L("No compatible filament preset for XL head ")
+                        + std::to_string(i + 1) + " (" + slot.type + ").";
+                    m_printer_preset_selector.warn(message);
+                    return;
+                }
+                ids[i] = best->id;
+                if (best->rank > 0)
+                    links[i] = slot.uuid;
+            }
+
+            if (selected.enabled_extruders != plan->enabled)
+                m_preset_interactor.set_enabled_extruders(plan->enabled);
+            auto& settings = m_project_interactor.project_settings_interactor();
+            for (size_t i = 0; i < XL::heads; ++i) {
+                if (!plan->enabled[i])
+                    continue;
+                m_preset_interactor.select_material_preset(i, ids[i], false, links[i]);
+                if (colors[i].empty())
+                    settings.reset_color_to_auto(project, container, static_cast<int>(i));
+            }
+            settings.set_colors_from_connect(project, container, std::move(colors));
+            if (manual)
+                m_project_interactor.undo_provider().take_snapshot(UndoSnapshotType::EditExtruders);
+            SPDLOG_INFO("XL Sync: applied {} loaded heads", std::count(plan->enabled.begin(), plan->enabled.end(), true));
+        });
 }
 
 void PhysicalPrinterInteractor::select_default()

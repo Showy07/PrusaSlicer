@@ -441,6 +441,8 @@ public:
      * the given material slots at once.
      */
     bool has_common_print_preset(const std::vector<bool>& enabled) const;
+    /// Sync must never silently change the layer height or invalidate a resolved material.
+    bool current_print_covers(const std::vector<bool>& enabled) const;
 
     /**
      * @brief Disables, in every config container of a loaded project, the enabled material slots

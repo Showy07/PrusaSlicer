@@ -82,6 +82,12 @@ ExtruderListForm::ExtruderListForm(
     m_warning = emplace_back<WarningPanel>();
     m_warning->set_flex_shrink(0);
 
+    m_xl_sync_button = emplace_back<LayoutButton>(Biz::_u8L("Sync XL filaments"));
+    m_xl_sync_button->set_object_name("SyncXLFilamentsButton");
+    m_xl_sync_button->callbacks().action = [this] {
+        m_project_interactor.physical_printer_interactor().request_xl_sync(true);
+    };
+
     m_buttons_row = emplace_back<Item>();
     m_buttons_row->set_gap(5_fpx);
     m_buttons_row->set_justify_content(YGJustifyFlexEnd);
@@ -133,6 +139,10 @@ void ExtruderListForm::set_editing(bool editing)
 
     m_editing = editing;
     const bool can_edit = !m_in_dialog && preset.materials.size() > 1;
+    const auto& hw = preset.hw_config;
+    m_xl_sync_button->set_visible(!editing && can_edit && hw.tool_count == 5
+        && hw.feeders.empty() && preset.materials.size() == 5
+        && (hw.model.base_model == "XL" || hw.model.model == "XLP" || hw.model.model == "XL+"));
     m_edit_button->set_visible(!editing && can_edit);
     m_buttons_row->set_visible(editing || can_edit);
     m_cancel_button->set_visible(editing);

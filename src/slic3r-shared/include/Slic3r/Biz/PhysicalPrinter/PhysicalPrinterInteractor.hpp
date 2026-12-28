@@ -87,6 +87,9 @@ public:
      */
     bool select_uuid(const std::string& uuid);
 
+    /// One-shot refresh for a blank project or a user-requested resync.
+    void request_xl_sync(bool manual);
+
     /**
      * @brief Automatic selection which keeps the presets untouched.
      *
@@ -242,6 +245,7 @@ private:
     using ProjectContexts = Biz::ProjectScoped<ProjectContext>;
 
     Domain::Workbench& m_workbench;
+    ProjectInteractor& m_project_interactor;
     std::unique_ptr<ProjectContexts> m_project_contexts;
     Platform::IMainThreadDispatcher& m_dispatcher;
     Preset::PresetInteractor& m_preset_interactor;

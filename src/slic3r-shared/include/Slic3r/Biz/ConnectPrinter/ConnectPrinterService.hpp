@@ -50,6 +50,10 @@ public:
 
     const ConnectPrinter* find(const std::string& uuid) const;
 
+    // One callback, replaced on a new request. Delivered on the main thread only
+    // after the complete list has been applied (including unchanged printers).
+    void refresh_for_selection(std::function<void(bool)> done);
+
     ConnectFavoriteMaterialService& favorite_material_service();
     const ConnectFavoriteMaterialService& favorite_material_service() const;
 
@@ -95,6 +99,7 @@ private:
     size_t m_session_generation{0};
     bool m_refresh_in_flight{false};
     bool m_refresh_pending{false};
+    std::function<void(bool)> m_selection_ready;
     /** @brief The list was refused (401): fetch it again once the account has a new token. */
     bool m_list_refused{false};
 };

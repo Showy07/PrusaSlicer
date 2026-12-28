@@ -144,6 +144,7 @@ private:
     WarningPanel* m_warning{nullptr};
     Yoga::LayoutButton* m_color_mix_button{nullptr};
     Yoga::Item* m_buttons_row{nullptr};
+    Yoga::LayoutButton* m_xl_sync_button{nullptr};
     Yoga::LayoutButton* m_edit_button{nullptr};
     Yoga::LayoutButton* m_cancel_button{nullptr};
     Yoga::LayoutButton* m_confirm_button{nullptr};

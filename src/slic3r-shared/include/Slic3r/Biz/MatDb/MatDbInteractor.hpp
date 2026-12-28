@@ -123,6 +123,8 @@ private:
     const Domain::Preset::SelectedPreset& selected_preset() const;
     void run_query(Domain::SelectionId project_id);
     bool is_favorite(const Domain::MatDb::Material& mat) const;
+
+public:
     /**
      * @brief Returns presets of slot @p material_index of @p selected_preset matching @p mat,
      * best rank first.

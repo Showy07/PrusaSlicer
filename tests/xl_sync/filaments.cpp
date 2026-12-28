@@ -1,0 +1,86 @@
+#include "Slic3r/Biz/PhysicalPrinter/XLFilamentSync.hpp"
+
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+
+namespace XL = Slic3r::Biz::PhysicalPrinter::XL;
+using Json = nlohmann::json;
+
+static int checks = 0;
+#define CHECK_XL(expr) do { ++checks; if (!(expr)) throw std::runtime_error(#expr); } while (false)
+
+int main(int argc, char** argv)
+{
+    if (argc != 2)
+        return 2;
+    std::ifstream file(argv[1]);
+    Json src;
+    file >> src;
+    auto read = [](const Json& j) { return XL::read_plan(j.dump()); };
+    const auto plan = read(src);
+    CHECK_XL(plan.has_value());
+    CHECK_XL(plan->enabled == std::vector<bool>({false, true, true, true, true}));
+    CHECK_XL(plan->slots[1].type == "PLA" && plan->slots[1].rgb == "#008fbe");
+    CHECK_XL(plan->slots[3].type == "PETG" && plan->slots[3].rgb == "#194c55");
+    CHECK_XL(plan->slots[1].uuid == "f7bf0baf-0419-51ee-89ec-f6fc6020f7b6");
+
+    constexpr auto mpi = "material_package_instance";
+    Json data = src;
+    data["model"] = "XLP";
+    auto& tools = data["tools"];
+    auto& mat = tools["1"][mpi]["package"]["material"];
+    mat.erase("type");
+    mat.erase("uuid");
+    mat["abbreviation"] = "ASA";
+    mat["primary_color"]["color_rgba"] = "#000000";
+    tools["1"]["type"] = "FFF_PRINT_HEAD";
+    tools["2"][mpi] = nullptr;
+    tools["3"][mpi] = nullptr;
+    const auto sparse = read(data);
+    CHECK_XL(sparse && sparse->enabled == std::vector<bool>({false, true, false, false, true}));
+    CHECK_XL(sparse->slots[1].type == "ASA" && sparse->slots[1].rgb == "#000000");
+    CHECK_XL(sparse->slots[1].uuid.empty());
+    CHECK_XL(sparse->slots[4].rgb == "#f0d6bf");
+    mat["primary_color"]["color_rgba"] = "#abcd👎";
+    CHECK_XL(read(data)->slots[1].rgb.empty());
+    mat.erase("primary_color");
+    CHECK_XL(read(data)->slots[1].rgb.empty());
+    mat.erase("abbreviation");
+    CHECK_XL(!read(data));
+    tools["1"][mpi] = nullptr;
+    tools["4"][mpi] = nullptr;
+    CHECK_XL(!read(data));
+    CHECK_XL(!XL::read_plan("{"));
+    data = src; data["tools"].erase("4"); CHECK_XL(!read(data));
+    data = src; data["tools"]["2"].erase(mpi); CHECK_XL(!read(data));
+    data = src; data["tools"]["3"][mpi] = Json::object(); CHECK_XL(!read(data));
+    data = src; data["model"] = "COREONE"; CHECK_XL(!read(data));
+    data = src; data["tool_count"] = 2; CHECK_XL(!read(data));
+    data = src; data["tools"]["0"]["type"] = "FFF_FEEDER_SLOT"; CHECK_XL(!read(data));
+    data = src; data["tools"]["0.1"] = Json::object(); CHECK_XL(!read(data));
+    CHECK_XL(XL::rgb("#aB12cdFF") == "#aB12cd");
+    CHECK_XL(XL::rgb("#aB12cdXX").empty());
+    std::vector<XL::Candidate> choices{
+        {"wrong", "PETG", "PETG", 999, false},
+        {"custom", "PLA", "My PLA", 0, false},
+        {"generic", "PLA", "Generic PLA", 0, true},
+        {"known", "PLA", "Prusament PLA", 10, false}
+    };
+    CHECK_XL(XL::choose(choices, plan->slots[1], "custom")->id == "known");
+    CHECK_XL(XL::choose(choices, {"PLA", "", ""}, "custom")->id == "custom");
+    CHECK_XL(XL::choose(choices, {"PLA", "", ""}, "wrong")->id == "generic");
+    CHECK_XL(!XL::choose(choices, {"ASA", "", ""}, "custom"));
+    CHECK_XL(!XL::choose(choices, {"PLA-CF", "", ""}, "custom"));
+    for (unsigned int mask = 1; mask < 32; ++mask) {
+        data = src;
+        for (std::size_t i = 0; i < XL::heads; ++i)
+            data["tools"][std::to_string(i)][mpi] =
+                (mask & (1u << i)) ? src["tools"]["1"][mpi] : Json(nullptr);
+        const auto all = read(data);
+        CHECK_XL(all.has_value());
+        for (std::size_t i = 0; i < XL::heads; ++i)
+            CHECK_XL(all->enabled[i] == bool(mask & (1u << i)));
+    }
+    std::cout << checks << " XL checks passed (31 non-empty masks + empty case)\n";
+}
