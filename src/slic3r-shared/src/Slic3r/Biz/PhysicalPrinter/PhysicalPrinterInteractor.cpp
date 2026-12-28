@@ -1,6 +1,9 @@
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterInteractor.hpp"
 
 #include "Slic3r/Biz/PhysicalPrinter/XLFilamentSync.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/XLTools.hpp"
+#include "Slic3r/Domain/Project.hpp"
+#include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
 #include <chrono>
@@ -316,8 +319,21 @@ void PhysicalPrinterInteractor::request_xl_sync(bool manual)
     if (!XL::is_xl(hw.model.model) || hw.tool_count != XL::heads || !hw.feeders.empty()
         || cc->selected_preset().materials.size() != XL::heads)
         return;
-    if (!m_project_interactor.selected_project_is_empty() || !cc->virtual_extruders().empty())
+    const bool populated = !m_project_interactor.selected_project_is_empty();
+    if (populated && !manual)
+        return;
+    if (cc->selected_preset().print.name == XLTools::test_profile)
+        return warn(_u8L("Return to the original project to sync XL filaments."));
+    if (populated && m_project_interactor.selected_project().model().objects.empty())
+        return warn(_u8L("Wait until the model has finished loading."));
+    if (!cc->virtual_extruders().empty())
+        return warn(_u8L("Remove virtual color mixes before syncing XL filaments."));
+#ifndef __APPLE__
+    if (populated)
         return warn(_u8L("Filament sync requires an empty project without color mixes."));
+#endif
+    const auto initial = populated ? XLTools::inspect(m_project_interactor, std::vector<bool>(5, true))
+                                   : XLTools::Scene{};
     if (manual && (!m_user_account_interactor.is_logged_in() || !is_connect_printer_selected()))
         return warn(_u8L("Select your five-head XL in Prusa Connect first."));
     if (!m_selected_uuid.empty() && !is_connect_printer_selected())
@@ -325,7 +341,7 @@ void PhysicalPrinterInteractor::request_xl_sync(bool manual)
 
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(45);
     m_connect_printer_service.refresh_for_selection(
-        [this, manual, warn, deadline, project = m_current_project_id, container = m_current_container_id,
+        [this, manual, populated, initial, warn, deadline, project = m_current_project_id, container = m_current_container_id,
          expected = m_selected_uuid, before = xl_selection(*cc)](bool ok)
         {
             if (m_current_project_id != project || m_current_container_id != container
@@ -335,11 +351,12 @@ void PhysicalPrinterInteractor::request_xl_sync(bool manual)
             if (!ok || std::chrono::steady_clock::now() > deadline)
                 return warn(_u8L("Could not refresh the printers in Prusa Connect."));
             const auto* current = current_config_container();
-            if (!current || !m_project_interactor.selected_project_is_empty()
+            if (!current || populated != !m_project_interactor.selected_project_is_empty()
                 || !current->virtual_extruders().empty()
                 || !XL::is_xl(current->selected_preset().hw_config.model.model)
                 || current->selected_preset().materials.size() != XL::heads
-                || xl_selection(*current) != before)
+                || xl_selection(*current) != before
+                || (populated && initial != XLTools::inspect(m_project_interactor, std::vector<bool>(5, true))))
                 return warn(_u8L("Project changed while waiting for Prusa Connect. Sync canceled."));
 
             const auto& selected = current->selected_preset();
@@ -372,6 +389,7 @@ void PhysicalPrinterInteractor::request_xl_sync(bool manual)
             // Resolve every slot before changing anything. A missing preset must
             // not leave a partially updated project or a misleading color.
             std::array<std::string, XL::heads> ids, links;
+            std::vector<XLTools::Head> heads;
             std::vector<std::string> colors(XL::heads);
             auto& db = m_project_interactor.matdb_interactor();
             for (size_t i = 0; i < XL::heads; ++i) {
@@ -413,7 +431,8 @@ void PhysicalPrinterInteractor::request_xl_sync(bool manual)
                         name.starts_with("Generic ") ||
                         Domain::Preset::get_feature<bool>(preset.features, "generic").value_or(false)});
                 }
-                const auto* best = XL::choose(choices, slot, selected.materials[i].id);
+                const auto* best = XL::choose(choices, slot, selected.materials[i].id,
+                                              i + 1, selected.material_matdb_uuid(i));
                 if (!best) {
                     const auto message = _u8L("No compatible filament preset for XL head ")
                         + std::to_string(i + 1) + " (" + slot.type + ").";
@@ -421,10 +440,30 @@ void PhysicalPrinterInteractor::request_xl_sync(bool manual)
                     return;
                 }
                 ids[i] = best->id;
-                if (best->rank > 0)
+                heads.push_back({static_cast<unsigned>(i + 1), best->name, colors[i]});
+                if (best->rank > 0 || best->calibrated())
                     links[i] = slot.uuid;
             }
 
+#ifdef __APPLE__
+            if (populated) {
+                const auto scene = XLTools::inspect(m_project_interactor, plan->enabled);
+                const auto uuid = physical->uuid;
+                const auto choice = XLTools::choose_assignment(heads, scene);
+                if (!choice || !XLTools::accepts(*choice, heads, scene))
+                    return;
+                // AppKit runs a nested event loop. Recheck all references before committing.
+                const auto* after = current_config_container();
+                if (!after || m_current_project_id != project || m_current_container_id != container
+                    || m_project_interactor.selected_project_id() != project
+                    || m_project_interactor.selected_config_container_id() != container
+                    || uuid != m_selected_uuid || !after->virtual_extruders().empty()
+                    || xl_selection(*after) != before
+                    || XLTools::inspect(m_project_interactor, plan->enabled) != scene)
+                    return warn(_u8L("Project changed while waiting for Prusa Connect. Sync canceled."));
+                XLTools::assign(m_project_interactor, plan->enabled, scene, *choice);
+            } else
+#endif
             if (selected.enabled_extruders != plan->enabled)
                 m_preset_interactor.set_enabled_extruders(plan->enabled);
             auto& settings = m_project_interactor.project_settings_interactor();

@@ -1,5 +1,8 @@
 {
   "Print preset": "Profil d’impression",
+  "Remove virtual color mixes before syncing XL filaments.": "Retirez les mélanges de couleurs virtuels avant de synchroniser les filaments XL.",
+  "Return to the original project to sync XL filaments.": "Revenez au projet d’origine pour synchroniser les filaments XL.",
+  "Wait until the model has finished loading.": "Attendez la fin du chargement du modèle.",
   "Sync XL filaments": "Synchroniser les filaments XL",
   "Filament sync requires an empty project without color mixes.": "Pour synchroniser les filaments, utilisez un projet vide sans mélange de couleurs.",
   "Select your five-head XL in Prusa Connect first.": "Sélectionnez d’abord votre XL à cinq têtes dans Prusa Connect.",

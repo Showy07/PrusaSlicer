@@ -892,6 +892,87 @@ void PresetInteractor::save_user_preset(
     bag.add([this] { set_last_selection(selected_printer_preset()); });
 }
 
+std::string PresetInteractor::save_xl_flow_copy(size_t slot, double limit)
+{
+    using namespace Domain::Preset;
+    namespace fs = boost::filesystem;
+    auto& sel = mutable_selected_printer_preset();
+    const auto& hw = sel.hw_config;
+    if (!std::isfinite(limit) || limit < .7 || limit > 30 || slot >= 5 ||
+        sel.materials.size() != 5 || !sel.is_extruder_enabled(slot) ||
+        hw.model.model != "XLP" || hw.vendor_id != "PrusaResearch" ||
+        hw.repo_id != "prusa-research-fff" || !can_save_user_preset())
+        throw std::runtime_error("Le profil de cette tête ne peut pas être enregistré.");
+
+    for (size_t i = 0; i < sel.materials.size(); ++i)
+        if (is_tool_material_preset_selected_and_dirty(hw.id, sel.printer.id, sel.print.id,
+                                                      sel.materials[i].id, i))
+            throw std::runtime_error("Enregistrez d’abord les modifications de vos filaments.");
+
+    auto copy = sel.materials[slot];
+    const auto* system = get_material_system_preset(m_selected_project_id, hw.id, sel.printer.id,
+                                                   sel.print.id, slot, copy.id);
+    if (!system || copy.origin == PresetOrigin::Runtime)
+        throw std::runtime_error("Revenez au projet d’origine et choisissez le profil de filament à calibrer.");
+
+    auto base = std::string(copy.short_name());
+    if (auto old = base.find(" [XL+ T"); old != std::string::npos)
+        base.resize(old);
+    for (char& ch : base)
+        if (std::string_view{"/\\:*?\"<>|"}.find(ch) != std::string_view::npos)
+            ch = '-';
+    const auto stem = fmt::format("{} [XL+ T{} - {:.1f} mm3-s]", base, slot + 1, limit);
+    const auto names = get_all_vendor_preset_names(PresetKind::FdmMaterial, hw.vendor_id);
+    const auto vendor = hw.vendor_id;
+    const auto repo = hw.repo_id;
+    fs::path path;
+    for (int n = 1; n <= 999; ++n) {
+        copy.name = n == 1 ? stem : fmt::format("{} ({})", stem, n);
+        path = IO::preset_path(m_bundle_paths, copy.kind, copy.name, vendor, repo);
+        if (!fs::exists(fs::symlink_status(path)) &&
+            std::ranges::none_of(names, [&](const auto& entry) { return entry.name == copy.name; }))
+            break;
+        path.clear();
+    }
+    if (path.empty())
+        throw std::runtime_error("Aucun nom de copie disponible.");
+
+    copy.id = generate_uuid();
+    copy.root_id = generate_uuid();
+    copy.origin = PresetOrigin::User;
+    copy.user_file = path.string();
+    copy.features[IO::FEATURE_BASED_ID] = system->id;
+    copy.features[IO::FEATURE_BASED_ROOT_ID] = system->root_id;
+    copy.config_box().items.opt("filament_max_volumetric_speed").set(limit);
+    auto node = IO::transform_for_saving(copy, system, {});
+    // A hard link publishes a complete file exclusively, even if a second
+    // instance saved the same name while we were preparing the YAML.
+    const auto tmp = path.parent_path() / fs::unique_path(".xl-%%%%-%%%%-%%%%.tmp");
+    try {
+        IO::save_transformed_preset_as_user(node, tmp.string());
+        IO::PresetLoader verify;
+        std::mutex lock;
+        verify.load(tmp.string(), lock, PresetOrigin::User);
+        fs::create_hard_link(tmp, path);
+    } catch (...) {
+        boost::system::error_code ec;
+        fs::remove(tmp, ec);
+        throw;
+    }
+    boost::system::error_code ec;
+    fs::remove(tmp, ec);
+    auto& nodes = m_workbench.preset_bundle().vendor_bundles.at(vendor).presets.at(copy.kind);
+    nodes.push_back(std::move(node));
+    reload_vendor_presets(vendor);
+    {
+        InvokeLaterBag bag;
+        fill_materials_presets(sel, false, bag);
+        refresh_original_config_boxes(sel);
+    }
+    select_material_preset(slot, copy.id, true, std::string(sel.material_matdb_uuid(slot)));
+    return copy.name;
+}
+
 void PresetInteractor::save_user_tool_print_presets()
 {
     InvokeLaterBag bag;

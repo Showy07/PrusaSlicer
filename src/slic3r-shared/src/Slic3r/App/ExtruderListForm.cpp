@@ -1,4 +1,5 @@
 #include "Slic3r/App/ExtruderListForm.hpp"
+#include "Slic3r/Biz/PhysicalPrinter/XLTools.hpp"
 
 #include "Slic3r/App/Navigator.hpp"
 #include "Slic3r/App/WarningPanel.hpp"
@@ -88,6 +89,13 @@ ExtruderListForm::ExtruderListForm(
         m_project_interactor.physical_printer_interactor().request_xl_sync(true);
     };
 
+#ifdef __APPLE__
+    m_xl_flow_button = emplace_back<LayoutButton>(Biz::_u8L("Calibrer le débit XL+"));
+    m_xl_flow_button->set_object_name("XLFlowCalibrationButton");
+    m_xl_flow_button->callbacks().action = [this] {
+        Biz::XLTools::calibrate(m_project_interactor);
+    };
+#endif
     m_buttons_row = emplace_back<Item>();
     m_buttons_row->set_gap(5_fpx);
     m_buttons_row->set_justify_content(YGJustifyFlexEnd);
@@ -143,6 +151,9 @@ void ExtruderListForm::set_editing(bool editing)
     m_xl_sync_button->set_visible(!editing && can_edit && hw.tool_count == 5
         && hw.feeders.empty() && preset.materials.size() == 5
         && (hw.model.base_model == "XL" || hw.model.model == "XLP" || hw.model.model == "XL+"));
+    if (m_xl_flow_button)
+        m_xl_flow_button->set_visible(!editing && can_edit && hw.tool_count == 5
+            && hw.feeders.empty() && preset.materials.size() == 5 && hw.model.model == "XLP");
     m_edit_button->set_visible(!editing && can_edit);
     m_buttons_row->set_visible(editing || can_edit);
     m_cancel_button->set_visible(editing);

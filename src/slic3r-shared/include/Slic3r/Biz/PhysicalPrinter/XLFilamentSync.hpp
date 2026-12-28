@@ -111,13 +111,15 @@ struct Candidate
     std::string name;
     std::size_t rank{}; // MatDB match rank; zero means no match.
     bool generic{};
+    bool calibrated() const { return name.find(" [XL+ T") != std::string::npos; }
 };
 
 // Only consider profiles already compatible with this nozzle and print preset.
 // Without a database match, keep a matching selection or use an unambiguous
 // generic profile. Never choose an arbitrary vendor's or composite filament.
 inline const Candidate* choose(const std::vector<Candidate>& candidates,
-                               const Filament& filament, std::string_view current)
+                               const Filament& filament, std::string_view current,
+                               std::size_t head = 0, std::string_view linked_uuid = {})
 {
     const Candidate* ranked = nullptr;
     const Candidate* existing = nullptr;
@@ -125,6 +127,14 @@ inline const Candidate* choose(const std::vector<Candidate>& candidates,
     for (const auto& c : candidates) {
         if (c.type != filament.type || c.id.empty())
             continue;
+        // Never pick a measured Generic copy as an automatic fallback for
+        // another head. Preserve a matching calibration on a repeated sync.
+        if (c.calibrated()) {
+            if (c.id == current && (filament.uuid.empty() || filament.uuid == linked_uuid) &&
+                c.name.find(" [XL+ T" + std::to_string(head) + " - ") != std::string::npos)
+                return &c;
+            continue;
+        }
         if (!filament.uuid.empty() && c.rank > 0
             && (!ranked || c.rank > ranked->rank || (c.rank == ranked->rank && c.id == current)))
             ranked = &c;

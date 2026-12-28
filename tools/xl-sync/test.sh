@@ -14,4 +14,7 @@ trap 'rm -rf "$work"' EXIT
 "${CXX:-c++}" -std=c++20 -Wall -Wextra -Werror -Isrc/slic3r-shared/src \
     tests/xl_sync/mac_login.cpp -o "$work/check-login"
 "$work/check-login"
+"${CXX:-c++}" -std=c++20 -Wall -Wextra -Werror -Isrc/slic3r-shared/include \
+    tests/xl_sync/flow.cpp -o "$work/check-flow"
+"$work/check-flow"
 python3 tests/xl_sync/catalogue.py

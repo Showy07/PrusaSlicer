@@ -40,6 +40,19 @@ Le fork ajoute ces réglages en mémoire, sans écrire dans les dossiers des pro
 
 Les réglages des parois externes, des surfaces supérieures, de la première couche et des déplacements restent inchangés. Chaque filament conserve notamment son débit maximal et ses températures. Avant une longue série, comparer une pièce d’essai en vérifiant les vibrations visibles près des angles, les dimensions et la qualité du remplissage. Les temps de tranchage restent des estimations.
 
+## Calibrer le débit volumétrique maximal sur Mac
+
+L’assistant mesure la capacité du couple tête et filament à la température du profil. Le résultat dépend de ton inspection de la tour. Il règle uniquement la limite de débit en mm³/s. Le multiplicateur d’extrusion reste inchangé.
+
+1. Dans le projet d’origine, choisir **Prusa XL+ 5T** et une impression à **0,20 mm**, Prusa ou XL+ Performance. Synchroniser les filaments ou activer la tête voulue dans **Modifier les extrudeurs**, puis sélectionner son profil de filament. Enregistrer les éventuelles modifications du filament.
+2. Cliquer sur **Calibrer le débit XL+** sous le bouton de synchronisation. Choisir une tête active de 0,4 mm haut débit parmi T1 à T5. Vérifier la bobine et la température. Choisir **Préparer la tour** et adapter le débit initial, le pas et le nombre de paliers au matériau. La limite de saisie de 30 mm³/s ne garantit pas que la machine ou la bobine puisse l’atteindre.
+3. Vérifier le tableau des hauteurs, puis créer le projet. Un nouvel onglet contient uniquement une tour creuse de 160 × 24 mm, avec un socle de 1 mm et des bandes de 2 mm. Les réglages temporaires de vitesse et de ralentissement restent dans cet onglet. Le projet source conserve ses objets et ses profils.
+4. Trancher et vérifier la tête et le débit volumétrique sur les longues faces dans l’aperçu. Les angles ralentissent et les limites de la machine peuvent réduire le débit réellement atteint. L’assistant ne lance aucune impression. Surveiller l’essai et l’interrompre en cas d’extrusion irrégulière.
+5. Pour relire les hauteurs, cliquer sur **Calibrer le débit XL+** dans l’onglet de la tour. Repérer le dernier palier entièrement réussi avant le premier défaut. Par exemple, avec un départ à 14 et un pas de 1, la bande de 1 à 3 mm vise 14 mm³/s et celle de 3 à 5 mm vise 15 mm³/s. Si le premier palier présente déjà un défaut, recommencer plus bas.
+6. Revenir au projet d’origine, ouvrir **Calibrer le débit XL+**, choisir la même tête et le même filament, puis **Saisir la mesure…**. La marge proposée est de 10 % et peut varier de 5 à 25 %. Un palier validé à 21 mm³/s donne ainsi 18,9 mm³/s. Confirmer **Créer la copie** et contrôler le résultat sur une pièce représentative.
+
+La copie apparaît dans les filaments du fork avec la tête et la limite dans son nom. Seule la tête choisie reçoit la copie. Si le nom existe, un numéro est ajouté. Répéter pour chaque couple tête et filament. Lors d’une synchronisation, une copie calibrée ne sert jamais de choix générique sur une autre tête. Contrôler le profil après chaque changement de bobine, surtout lorsque Connect indique seulement la famille du matériau.
+
 ## Importer les filaments personnels de la bêta
 
 L’import est facultatif. Il copie uniquement les profils de filament FFF enregistrés par l’utilisateur dans le dossier standard de PrusaSlicer 3 bêta sur ce Mac. Les profils d’imprimante et d’impression, les comptes, les projets, les extensions et les clés d’accès restent en dehors de l’import.
@@ -74,10 +87,19 @@ Le fork utilise un identifiant d’application, un dossier de données et des en
 ## Vérifier la synchronisation des cinq têtes
 
 1. Dans l’assistant du fork, configurer la XL+ à **5 têtes**. Vérifier les cinq buses, par exemple 0,4 mm haut débit si c’est le montage réel. Se connecter à Prusa Connect dans le slicer, puis sélectionner la bonne imprimante physique. Aucune clé d’imprimante n’est à renseigner dans GitHub. Vérifier que l’authentification revient dans Prusa Slicer XL+ même lorsque la version officielle reste ouverte.
-2. Vérifier sur l’écran de la machine les matériaux et couleurs enregistrés, puis vérifier leur remontée dans Connect. La XL+ peut être en train d’imprimer ou en pause. Il est inutile d’interrompre le travail en cours. La synchronisation lit les filaments déclarés pour chaque tête dans Connect et ne modifie que le projet vide sur le Mac.
-3. Créer un nouveau projet vide avec **Fichier → Nouveau projet**. Attendre la mise à jour avant d’importer un objet. Les numéros restent ceux de la machine, même si les premières têtes sont vides.
-4. Comparer **chaque tête** dans le slicer avec la machine. Après un changement de bobine, utiliser **Synchroniser les filaments XL** (*Sync XL filaments*) dans le panneau des extrudeurs d’un projet vide.
+2. Vérifier sur l’écran de la machine les matériaux et couleurs enregistrés, puis vérifier leur remontée dans Connect. La XL+ peut être en train d’imprimer ou en pause. Il est inutile d’interrompre le travail en cours. La synchronisation lit les filaments déclarés pour chaque tête dans Connect et agit uniquement dans le slicer sur le Mac.
+3. Créer un nouveau projet vide avec **Fichier → Nouveau projet**. La synchronisation automatique est réservée à cette étape. Si un import débute pendant la lecture, utiliser ensuite le bouton manuel. Les numéros restent ceux de la machine, même si les premières têtes sont vides.
+4. Comparer **chaque tête** dans le slicer avec la machine. Après un changement de bobine, utiliser **Synchroniser les filaments XL** (*Sync XL filaments*) dans le panneau des extrudeurs, même si des pièces sont déjà présentes.
 5. Contrôler les profils, les couleurs, les températures et l’aperçu du tranchage avant toute impression. Une couleur seule ne permet pas de déduire une référence commerciale.
+
+### Choisir une tête après import sur Mac
+
+Une fois les géométries chargées (3MF Bambu, STL, OBJ, STEP…), vérifier que le groupe utilise bien le profil XL à cinq têtes et la bonne imprimante Connect. Le bouton **Sync XL filaments** reste disponible même avec une seule tête active dans le projet.
+
+- Pour une pièce, la sélectionner avant de cliquer sur le bouton. Choisir la **Tête de base** parmi les têtes chargées et vérifier **Appliquer à**. La sélection est proposée en priorité. **Plateau actif** vise tous les objets de ce plateau. Les instances d’un même objet partagent ce réglage.
+- **Garder les affectations** actualise les filaments et les couleurs sans forcer une nouvelle tête de base. Les affectations par pièce, peinture ou hauteur restent prioritaires.
+- Si une tête déjà utilisée est vide, indiquer son remplacement. Ce changement concerne tout le groupe d’impression, y compris les autres plateaux et les peintures associés à la tête remplacée. Vérifier ces choix avant de valider. **Annuler** laisse la configuration intacte.
+- Contrôler l’aperçu après tranchage. Une importation limitée aux géométries ne restitue pas les paramètres ou couleurs Bambu qui ne figurent pas dans le modèle importé.
 
 ### Exemple de contrôle
 
@@ -94,7 +116,7 @@ Un second essai consiste à rouvrir un 3MF enregistré avec d’autres couleurs.
 ## Lorsque rien ne change
 
 - La lecture se fait à la création d’un projet vide, avec le profil cinq têtes déjà sélectionné. Une connexion PrusaLink seule ne fournit pas cette intégration. Le bouton manuel affiche les motifs de refus les plus courants. Si plusieurs machines conviennent, sélectionner celle voulue et utiliser le bouton.
-- Le slicer vérifie le modèle, les buses et le profil d’impression. Un projet contenant des objets, un mélange de couleurs, un import en cours ou des profils de filament modifiés demande une intervention manuelle. Les réponses datant de plus de 45 secondes sont écartées.
+- Le slicer vérifie le modèle, les buses et le profil d’impression. Attendre la fin des imports, retirer les mélanges virtuels et enregistrer les modifications de filament avant la synchronisation. Dans le projet de calibration, revenir à l’onglet d’origine. Les réponses datant de plus de 45 secondes sont écartées.
 - La lecture est autorisée dans les états `READY`, `IDLE`, `FINISHED`, `PRINTING` et `PAUSED`. Dans les autres états, la commande manuelle indique le statut reçu. Une réponse incomplète laisse le projet intact, même pendant une impression.
 - Si les cinq têtes sont vides, le projet reste inchangé. Le slicer exige au moins un extrudeur actif. Un emplacement absent de la réponse n’est jamais considéré comme vide.
 - La priorité va à une correspondance MatDB compatible avec le matériau et la buse. À défaut, le slicer recherche un profil de même type parmi le profil actuel et les profils génériques. Si une tête n’a aucun profil compatible, aucune tête n’est modifiée. Si la couleur manque, la base de matériaux puis la couleur automatique du profil prennent le relais.
@@ -110,4 +132,4 @@ Chaque lundi à 06 h 19 UTC, le workflow compare le dernier tag de publication P
 
 La base est [version_3.0.0-beta1](https://github.com/prusa3d/PrusaSlicer/tree/version_3.0.0-beta1). Le lecteur [XLFilamentSync.hpp](../src/slic3r-shared/include/Slic3r/Biz/PhysicalPrinter/XLFilamentSync.hpp) travaille sur les clés `tools.0` à `tools.4`, puis sur `material_package_instance.package.material`. Une valeur `null` explicite de `material_package_instance` indique une tête vide. La couleur provient de `primary_color.color_rgba`. Le code C++ réutilise la session et les listes de profils de PrusaSlicer.
 
-Avec Python 3, un compilateur C++20 et les en-têtes nlohmann/json, exécuter `bash tools/xl-sync/test.sh /chemin/vers/include` depuis la racine du dépôt. Le répertoire fourni doit contenir `nlohmann/json.hpp`. Sans argument, le script cherche les dépendances compilées par le projet. Les tests utilisent [l’exemple XL fourni par Prusa](../src/slic3r-shared/test/data/hw_config_connect/printer_4.json), les 32 états de chargement, des réponses incomplètes, la sélection des profils et les réponses concurrentes. Les tests de copie utilisent des données fictives dans un répertoire temporaire et un lecteur de test. L’application utilise le lecteur YAML natif de PrusaSlicer. Le test de traduction contrôle la conservation des formes plurielles, des contextes et des autres entrées du catalogue français. Les tests ne nécessitent ni imprimante ni compte Connect.
+Avec Python 3, un compilateur C++20 et les en-têtes nlohmann/json, exécuter `bash tools/xl-sync/test.sh /chemin/vers/include` depuis la racine du dépôt. Le répertoire fourni doit contenir `nlohmann/json.hpp`. Sans argument, le script cherche les dépendances compilées par le projet. Les tests utilisent [l’exemple XL fourni par Prusa](../src/slic3r-shared/test/data/hw_config_connect/printer_4.json), les 32 états de chargement, des réponses incomplètes, la sélection des profils, le choix des têtes, les plages de calibration, les marges et les réponses concurrentes. Les tests de copie utilisent des données fictives dans un répertoire temporaire et un lecteur de test. L’application utilise le lecteur YAML natif de PrusaSlicer. Le test de traduction contrôle la conservation des formes plurielles, des contextes et des autres entrées du catalogue français. Les tests ne nécessitent ni imprimante ni compte Connect.

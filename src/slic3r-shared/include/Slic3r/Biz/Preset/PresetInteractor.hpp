@@ -192,6 +192,10 @@ public:
     );
     void save_user_tool_print_presets();
 
+    // Create a separate user filament and select it only on the measured head.
+    // Returns the new name. Never overwrites an existing preset.
+    std::string save_xl_flow_copy(size_t slot, double limit);
+
     /**
      * @brief Returns true if the selected printer, print or material (in @p slot_index) preset
      * is a user preset, i.e. it can be removed by remove_user_preset().

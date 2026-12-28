@@ -116,6 +116,12 @@ int main(int argc, char** argv)
     CHECK_XL(XL::choose(choices, {"PLA", "", ""}, "wrong")->id == "generic");
     CHECK_XL(!XL::choose(choices, {"ASA", "", ""}, "custom"));
     CHECK_XL(!XL::choose(choices, {"PLA-CF", "", ""}, "custom"));
+    choices.push_back({"t3", "PLA", "Generic PLA [XL+ T3 - 18.9 mm3-s]", 999, true});
+    CHECK_XL(XL::choose(choices, {"PLA", "", ""}, "t3", 3)->id == "t3");
+    CHECK_XL(XL::choose(choices, {"PLA", "", ""}, "t3", 4)->id == "generic");
+    CHECK_XL(XL::choose(choices, {"PLA", "uuid", ""}, "t3", 3, "uuid")->id == "t3");
+    CHECK_XL(XL::choose(choices, {"PLA", "other", ""}, "t3", 3, "uuid")->id == "known");
+    CHECK_XL(XL::choose(choices, {"PLA", "uuid", ""}, "generic", 3, "uuid")->id == "known");
     for (unsigned int mask = 1; mask < 32; ++mask) {
         data = src;
         for (std::size_t i = 0; i < XL::heads; ++i)

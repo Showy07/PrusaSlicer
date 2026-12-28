@@ -1285,6 +1285,8 @@ set(SLIC3R_SHARED_FILES
 
         include/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterInteractor.hpp
         src/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterInteractor.cpp
+        src/Slic3r/Biz/PhysicalPrinter/XLTools.cpp
+        include/Slic3r/Biz/PhysicalPrinter/XLTools.hpp
         include/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterConfig.hpp
         src/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterConfig.cpp
         include/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterJson.hpp
@@ -1455,10 +1457,12 @@ if (WIN32)
     )
 elseif (APPLE)
     set_source_files_properties(src/Slic3r/App/Browser/MacLoginSession.mm
+            src/Slic3r/Biz/PhysicalPrinter/MacXLTools.mm
         PROPERTIES SKIP_PRECOMPILE_HEADERS ON COMPILE_OPTIONS "-fobjc-arc")
     list(APPEND SLIC3R_SHARED_FILES
             src/Slic3r/App/Browser/MacLoginSession.hpp
             src/Slic3r/App/Browser/MacLoginSession.mm
+            src/Slic3r/Biz/PhysicalPrinter/MacXLTools.mm
             src/Slic3r/Biz/SHA256Mac.cpp
             src/Slic3r/Biz/AppInstance/AppInstanceMessageHandlerMac.hpp
             include/Slic3r/Biz/AppInstance/AppInstanceMessageHandlerMacWrapper.h
