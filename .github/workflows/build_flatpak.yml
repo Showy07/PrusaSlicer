@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - '**'
+      - '!xl-sync'
     tags:
       - 'version_*'
   workflow_dispatch:

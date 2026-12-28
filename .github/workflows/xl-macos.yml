@@ -1,0 +1,124 @@
+name: XL Sync · Apple Silicon
+on:
+  push:
+    branches: [xl-sync]
+  workflow_dispatch:
+    inputs:
+      upstream_tag:
+        description: "Optional official 3.0 tag to test without changing the branch"
+        type: string
+        required: false
+  schedule:
+    - cron: "19 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xl-macos-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+  MACOSX_DEPLOYMENT_TARGET: '14.0'
+  CMAKE_BUILD_PARALLEL_LEVEL: '2'
+
+jobs:
+  prepare:
+    if: github.repository == 'Showy07/PrusaSlicer' && github.ref == 'refs/heads/xl-sync'
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.version.outputs.build }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          REQUESTED: ${{ inputs.upstream_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$REQUESTED"
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            tag="$(gh api 'repos/prusa3d/PrusaSlicer/releases?per_page=100' --jq \
+              '[.[] | select(.draft == false and (.tag_name | startswith("version_3.0.")))] | max_by(.published_at).tag_name // ""')"
+            test -n "$tag"
+            current="version_$(sed -nE 's/^set\(SLIC3R_VERSION "([^"]+)"\).*/\1/p' version.inc)"
+            if [[ "$tag" == "$current" ]]; then
+              echo "build=false" >> "$GITHUB_OUTPUT"
+              echo "Already on $current" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          if [[ -n "$tag" && ! "$tag" =~ ^version_3\.0\.[0-9]+(-(alpha|beta|rc)[0-9]+)?$ ]]; then
+            echo "Invalid upstream tag" >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "build=true" >> "$GITHUB_OUTPUT"
+
+  dependencies:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    runs-on: macos-26
+    timeout-minutes: 345
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ needs.prepare.outputs.tag != '' && '0' || '1' }}
+      - id: merge
+        env:
+          UPSTREAM_TAG: ${{ needs.prepare.outputs.tag }}
+        run: bash tools/xl-sync/preview.sh
+      - run: bash tools/xl-sync/setup.sh
+      - id: key
+        env:
+          DEPS_HASH: ${{ hashFiles('deps/**', 'cmake/**', 'tools/xl-sync/build-macos.sh', 'tools/xl-sync/setup.sh') }}
+        run: |
+          set -euo pipefail
+          fingerprint="$( (xcodebuild -version; cmake --version; echo "$GITHUB_WORKSPACE $MACOSX_DEPLOYMENT_TARGET") | shasum -a 256 | cut -c1-16 )"
+          echo "key=xl-arm64-v1-$fingerprint-$DEPS_HASH" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: deps
+        with:
+          path: deps/build/destdir
+          key: ${{ steps.key.outputs.key }}
+      - if: steps.deps.outputs.cache-hit != 'true'
+        run: bash tools/xl-sync/build-macos.sh deps
+      - run: bash tools/xl-sync/test.sh
+
+  package:
+    needs: [prepare, dependencies]
+    runs-on: macos-26
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ needs.prepare.outputs.tag != '' && '0' || '1' }}
+      - env:
+          UPSTREAM_TAG: ${{ needs.prepare.outputs.tag }}
+          EXPECTED_UPSTREAM: ${{ needs.dependencies.outputs.upstream }}
+        run: bash tools/xl-sync/preview.sh
+      - run: bash tools/xl-sync/setup.sh
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: deps/build/destdir
+          key: ${{ needs.dependencies.outputs.key }}
+          fail-on-cache-miss: true
+      - run: bash tools/xl-sync/build-macos.sh app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: XL-Sync-arm64-${{ github.run_number }}
+          path: |
+            build/*.dmg
+            build/*.dmg.sha256
+          retention-days: 21
+          compression-level: 0
+          if-no-files-found: error

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Run from any directory. The dependency prefix must stay at the same path for wx-config.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+[[ "$(uname -sm)" == "Darwin arm64" ]] || { echo "Apple Silicon required" >&2; exit 1; }
+export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}"
+export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
+export CMAKE_POLICY_VERSION_MINIMUM=3.5
+prefix="$PWD/deps/build/destdir/usr/local"
+common=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+        -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET")
+phase="${1:-all}"
+case "$phase" in deps|app|all) ;; *) echo "Use deps, app or all"; exit 2 ;; esac
+
+if [[ "$phase" != app ]]; then
+    cmake -S deps -B deps/build "${common[@]}"
+    cmake --build deps/build --parallel "$CMAKE_BUILD_PARALLEL_LEVEL"
+    test -s "$prefix/include/nlohmann/json.hpp"
+    test -s "$prefix/share/matdb/matdb.zip"
+    [[ "$phase" != deps ]] || exit 0
+fi
+
+bash tools/xl-sync/test.sh "$prefix/include"
+cmake -S . -B build -G Ninja "${common[@]}" \
+    -DCMAKE_PREFIX_PATH="$prefix" -DSLIC3R_GUI=ON -DSLIC3R_STATIC=ON \
+    -DSLIC3R_BUILD_TESTS=OFF -DSLIC3R_SENTRY_DSN= -DSLIC3R_RELEASE_DEBUG_SYMBOLS=OFF
+cmake --build build --target slic3r-app-launcher --parallel "$CMAKE_BUILD_PARALLEL_LEVEL"
+
+exe="$PWD/build/src/slic3r-app-launcher/slic3r-app-launcher"
+if [[ ! -x "$exe" ]]; then
+    exe="$(find build -type f -name slic3r-app-launcher -perm -111 -print -quit)"
+fi
+test -n "$exe" && test -x "$exe"
+stage="$(mktemp -d "$PWD/build/xl-package.XXXXXX")"
+trap 'rm -rf "$stage"' EXIT
+app="$stage/PrusaSlicer XL Sync.app"
+contents="$app/Contents"
+mkdir -p "$contents/MacOS" "$contents/Frameworks"
+cp "$exe" "$contents/MacOS/PrusaSlicer"
+ditto resources "$contents/Resources"
+cp resources/icons/PrusaSlicer.icns "$contents/Resources/"
+test -s "$contents/Resources/matdb/matdb.zip"
+cp build/src/Info.plist "$contents/Info.plist"
+version="$(sed -nE 's/^set\(SLIC3R_VERSION "([^"]+)"\).*/\1/p' version.inc)"
+test -n "$version"
+plist="$contents/Info.plist"
+plutil -replace CFBundleExecutable -string PrusaSlicer "$plist"
+plutil -replace CFBundleName -string "PrusaSlicer XL Sync" "$plist"
+plutil -replace CFBundleIdentifier -string "io.github.showy07.prusaslicer-xl-sync" "$plist"
+plutil -replace CFBundleShortVersionString -string "${version%%-*}" "$plist"
+plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER:-1}" "$plist"
+plutil -lint "$plist"
+# Include non-system dylibs rather than relying on a Homebrew installation on the Mac.
+cmake -DAPP="$app" -DPREFIX="$prefix" -P tools/xl-sync/bundle.cmake
+lipo -verify_arch arm64 "$contents/MacOS/PrusaSlicer"
+codesign --force --deep --sign - --timestamp=none "$app"
+codesign --verify --deep --strict --verbose=2 "$app"
+"$contents/MacOS/PrusaSlicer" --help >build/xl-cli-help.txt
+test -s build/xl-cli-help.txt
+ln -s /Applications "$stage/Applications"
+name="PrusaSlicer-XL-Sync-$version-arm64-$(git rev-parse --short HEAD).dmg"
+hdiutil create -ov -format UDZO -volname "PrusaSlicer XL Sync" -srcfolder "$stage" "build/$name"
+hdiutil verify "build/$name"
+(cd build && shasum -a 256 "$name" > "$name.sha256")
