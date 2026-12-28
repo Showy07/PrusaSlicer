@@ -2,6 +2,7 @@
 
 // XL Sync reads a single, complete Connect snapshot. Tool numbers are zero-based,
 // even if an earlier head is empty. Never infer "empty" from a missing field.
+#include "Slic3r/Biz/ConnectPrinter/ConnectPrinter.hpp"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -15,6 +16,16 @@
 namespace Slic3r::Biz::PhysicalPrinter::XL {
 
 inline constexpr std::size_t heads = 5;
+
+// This is a read of Connect's tool inventory, never permission to start a
+// print or change the printer. Use the live state, which may be newer than
+// the connect_state field in the printer list when MQTT updates are active.
+inline constexpr bool can_read_filaments(ConnectPrinter::ConnectPrinterState state)
+{
+    using State = ConnectPrinter::ConnectPrinterState;
+    return state == State::Ready || state == State::Idle || state == State::Finished
+        || state == State::Printing || state == State::Paused;
+}
 
 struct Filament
 {

@@ -358,10 +358,11 @@ void PhysicalPrinterInteractor::request_xl_sync(bool manual)
             }
 
             const auto* printer = m_connect_printer_service.find(physical->uuid);
-            using State = ConnectPrinter::ConnectPrinterState;
-            if (!printer || (printer->state != State::Ready && printer->state != State::Idle
-                             && printer->state != State::Finished))
-                return warn(_u8L("Wait until the XL is online and idle."));
+            if (!printer)
+                return warn(_u8L("Could not refresh the printers in Prusa Connect."));
+            if (!XL::can_read_filaments(printer->state))
+                return warn(_u8L("Filament sync unavailable in the current XL state")
+                            + " (" + ConnectPrinter::connect_printer_state_to_string(printer->state) + ").");
             const auto plan = XL::read_plan(printer->json);
             if (!plan)
                 return warn(_u8L("No loaded filament or incomplete data for the five XL heads."));

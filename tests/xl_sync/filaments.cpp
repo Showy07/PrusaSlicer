@@ -49,6 +49,26 @@ int main(int argc, char** argv)
     CHECK_XL(plan->slots[3].type == "PETG" && plan->slots[3].rgb == "#194c55");
     CHECK_XL(plan->slots[1].uuid == "f7bf0baf-0419-51ee-89ec-f6fc6020f7b6");
 
+    using State = Slic3r::Biz::ConnectPrinter::ConnectPrinterState;
+    for (const State state : {State::Ready, State::Idle, State::Finished, State::Printing, State::Paused})
+        CHECK_XL(XL::can_read_filaments(state));
+    for (const State state : {State::Unknown, State::Offline, State::Stopped, State::Attention, State::Busy, State::Error})
+        CHECK_XL(!XL::can_read_filaments(state));
+
+    // Reproduce a live job with head 1 empty. Do not copy the job's color
+    // overrides or promote a missing tool to an unloaded one.
+    for (const char* state : {"PRINTING", "PAUSED"}) {
+        auto active = src;
+        active["connect_state"] = state;
+        active["job"] = {{"filament", "ABS"}, {"color", "#FFFFFF"}};
+        const auto snapshot = read(active);
+        CHECK_XL(snapshot && snapshot->enabled == plan->enabled);
+        CHECK_XL(snapshot->slots[1].type == "PLA" && snapshot->slots[1].rgb == "#008fbe");
+        CHECK_XL(snapshot->slots[3].type == "PETG" && snapshot->slots[3].rgb == "#194c55");
+        active["tools"].erase("0");
+        CHECK_XL(!read(active));
+    }
+
     constexpr auto mpi = "material_package_instance";
     Json data = src;
     data["model"] = "XLP";

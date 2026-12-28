@@ -53,10 +53,10 @@ Le fork utilise un identifiant d’application, un dossier de données et des en
 4. Laisser la fenêtre XL+ ouverte. La session macOS transmet la réponse à XL+ et la fenêtre doit se fermer une fois le compte reconnu. En cas d’annulation, utiliser **Relancer la connexion**. Cette action ouvre une nouvelle tentative et invalide la précédente.
 5. Vérifier que le compte et l’imprimante sont visibles. Ne pas copier le lien de retour ou un code de connexion dans un message ou un ticket.
 
-## Premier essai sans impression
+## Vérifier la synchronisation des cinq têtes
 
 1. Dans l’assistant du fork, configurer la XL+ à **5 têtes**. Vérifier les cinq buses, par exemple 0,4 mm haut débit si c’est le montage réel. Se connecter à Prusa Connect dans le slicer, puis sélectionner la bonne imprimante physique. Aucune clé d’imprimante n’est à renseigner dans GitHub. Vérifier que l’authentification revient dans Prusa Slicer XL+ même lorsque la version officielle reste ouverte.
-2. Vérifier sur l’écran de la machine les matériaux et couleurs enregistrés, puis vérifier leur remontée dans Connect. Laisser la machine disponible, en ligne et sans impression en cours.
+2. Vérifier sur l’écran de la machine les matériaux et couleurs enregistrés, puis vérifier leur remontée dans Connect. La XL+ peut être en train d’imprimer ou en pause. Il est inutile d’interrompre le travail en cours. La synchronisation lit les filaments déclarés pour chaque tête dans Connect et ne modifie que le projet vide sur le Mac.
 3. Créer un nouveau projet vide avec **Fichier → Nouveau projet**. Attendre la mise à jour avant d’importer un objet. Les numéros restent ceux de la machine, même si les premières têtes sont vides.
 4. Comparer **chaque tête** dans le slicer avec la machine. Après un changement de bobine, utiliser **Synchroniser les filaments XL** (*Sync XL filaments*) dans le panneau des extrudeurs d’un projet vide.
 5. Contrôler les profils, les couleurs, les températures et l’aperçu du tranchage avant toute impression. Une couleur seule ne permet pas de déduire une référence commerciale.
@@ -77,6 +77,7 @@ Un second essai consiste à rouvrir un 3MF enregistré avec d’autres couleurs.
 
 - La lecture se fait à la création d’un projet vide, avec le profil cinq têtes déjà sélectionné. Une connexion PrusaLink seule ne fournit pas cette intégration. Le bouton manuel affiche les motifs de refus les plus courants. Si plusieurs machines conviennent, sélectionner celle voulue et utiliser le bouton.
 - Le slicer vérifie le modèle, les buses et le profil d’impression. Un projet contenant des objets, un mélange de couleurs, un import en cours ou des profils de filament modifiés demande une intervention manuelle. Les réponses datant de plus de 45 secondes sont écartées.
+- La lecture est autorisée dans les états `READY`, `IDLE`, `FINISHED`, `PRINTING` et `PAUSED`. Dans les autres états, la commande manuelle indique le statut reçu. Une réponse incomplète laisse le projet intact, même pendant une impression.
 - Si les cinq têtes sont vides, le projet reste inchangé. Le slicer exige au moins un extrudeur actif. Un emplacement absent de la réponse n’est jamais considéré comme vide.
 - La priorité va à une correspondance MatDB compatible avec le matériau et la buse. À défaut, le slicer recherche un profil de même type parmi le profil actuel et les profils génériques. Si une tête n’a aucun profil compatible, aucune tête n’est modifiée. Si la couleur manque, la base de matériaux puis la couleur automatique du profil prennent le relais.
 - La synchronisation lit ce que **Connect** rapporte. Les données réelles de la XL+ et du firmware installé doivent être vérifiées sur la machine. En cas d’écart, relever la version du firmware, le modèle, le numéro de la tête et le résultat observé. Ne jamais publier de jeton, d’adresse réseau, d’identifiant d’imprimante ou de réponse Connect brute.

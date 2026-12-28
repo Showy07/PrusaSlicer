@@ -73,7 +73,7 @@ plutil -replace CFBundleName -string "Prusa Slicer XL+" "$plist"
 plutil -insert CFBundleDisplayName -string "Prusa Slicer XL+" "$plist"
 plutil -replace CFBundleIdentifier -string "io.github.showy07.prusaslicer-xl-plus" "$plist"
 plutil -replace CFBundleShortVersionString -string "${version%%-*}" "$plist"
-plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER:-2}" "$plist"
+plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER:-3}" "$plist"
 plutil -lint "$plist"
 # Include non-system dylibs rather than relying on a Homebrew installation on the Mac.
 cmake -DAPP="$app" -DPREFIX="$prefix" -P tools/xl-sync/bundle.cmake

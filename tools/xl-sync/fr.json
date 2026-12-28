@@ -6,7 +6,7 @@
   "Project changed while waiting for Prusa Connect. Sync canceled.": "Le projet a changé pendant la lecture de Prusa Connect. Synchronisation annulée.",
   "Check the selected XL and its five nozzles in Prusa Connect.": "Vérifiez la XL sélectionnée et ses cinq buses dans Prusa Connect.",
   "Select the XL to synchronize before continuing.": "Sélectionnez la XL à synchroniser avant de continuer.",
-  "Wait until the XL is online and idle.": "Attendez que la XL soit en ligne et au repos.",
+  "Filament sync unavailable in the current XL state": "Synchronisation des filaments indisponible dans l’état actuel de la XL",
   "No loaded filament or incomplete data for the five XL heads.": "Aucun filament chargé ou données incomplètes pour les cinq têtes de la XL.",
   "The current print preset does not support all loaded nozzles.": "Le profil d’impression actuel ne prend pas en charge toutes les buses chargées.",
   "Save or discard edited filament presets before syncing.": "Enregistrez ou annulez les modifications des profils de filament avant la synchronisation.",
