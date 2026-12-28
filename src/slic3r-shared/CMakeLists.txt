@@ -1454,7 +1454,11 @@ if (WIN32)
             src/Slic3r/Biz/RemovableDrive/RemovableDriveMonitorWin32.cpp
     )
 elseif (APPLE)
+    set_source_files_properties(src/Slic3r/App/Browser/MacLoginSession.mm
+        PROPERTIES SKIP_PRECOMPILE_HEADERS ON COMPILE_OPTIONS "-fobjc-arc")
     list(APPEND SLIC3R_SHARED_FILES
+            src/Slic3r/App/Browser/MacLoginSession.hpp
+            src/Slic3r/App/Browser/MacLoginSession.mm
             src/Slic3r/Biz/SHA256Mac.cpp
             src/Slic3r/Biz/AppInstance/AppInstanceMessageHandlerMac.hpp
             include/Slic3r/Biz/AppInstance/AppInstanceMessageHandlerMacWrapper.h
@@ -1640,7 +1644,8 @@ if (WIN32)
 endif ()
 if (APPLE)
     FIND_LIBRARY(DISKARBITRATION_LIBRARY DiskArbitration)
-    target_link_libraries(slic3r-shared PUBLIC ${DISKARBITRATION_LIBRARY})
+    find_library(AUTHENTICATION_SERVICES_LIBRARY AuthenticationServices REQUIRED)
+    target_link_libraries(slic3r-shared PUBLIC ${DISKARBITRATION_LIBRARY} ${AUTHENTICATION_SERVICES_LIBRARY})
 endif()
 
 target_include_directories(slic3r-shared PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_BINARY_DIR}/include)

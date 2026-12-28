@@ -63,12 +63,17 @@ cp build/src/Info.plist "$contents/Info.plist"
 version="$(sed -nE 's/^set\(SLIC3R_VERSION "([^"]+)"\).*/\1/p' version.inc)"
 test -n "$version"
 plist="$contents/Info.plist"
+# Login uses ASWebAuthenticationSession. Leave shared links to PrusaSlicer.
+plutil -remove CFBundleURLTypes "$plist"
+for page in login_before_redirect login_before_redirect_dark; do
+    cp tools/xl-sync/login.html "$contents/Resources/web/$page.html"
+done
 plutil -replace CFBundleExecutable -string PrusaSlicerXLPlus "$plist"
 plutil -replace CFBundleName -string "Prusa Slicer XL+" "$plist"
 plutil -insert CFBundleDisplayName -string "Prusa Slicer XL+" "$plist"
 plutil -replace CFBundleIdentifier -string "io.github.showy07.prusaslicer-xl-plus" "$plist"
 plutil -replace CFBundleShortVersionString -string "${version%%-*}" "$plist"
-plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER:-1}" "$plist"
+plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER:-2}" "$plist"
 plutil -lint "$plist"
 # Include non-system dylibs rather than relying on a Homebrew installation on the Mac.
 cmake -DAPP="$app" -DPREFIX="$prefix" -P tools/xl-sync/bundle.cmake

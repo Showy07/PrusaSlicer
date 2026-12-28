@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+  <title>Prusa Slicer XL+</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.5 -apple-system, system-ui, sans-serif; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+    main { max-width: 24rem; padding: 2rem; }
+    h1 { font-size: 1.65rem; line-height: 1.2; margin: .55rem 0 1rem; }
+    header { font-size: .85rem; font-weight: 600; }
+    header span { padding: .18rem .42rem; margin-left: .1rem; background: #fa7e3b; color: #20150e; border-radius: .3rem; }
+    button { font: inherit; font-weight: 600; padding: .6rem 1rem; border: 0; border-radius: .5rem;
+             background: #fa7e3b; color: #20150e; cursor: pointer; margin-top: .5rem; }
+    button:hover { background: #ff955d; }
+    button:focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
+    #status { font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>Prusa Slicer <span>XL+</span></header>
+    <h1>Connexion à Prusa Connect</h1>
+    <p>Autorisez la connexion si macOS vous le demande, puis choisissez votre méthode habituelle sur la page Prusa.</p>
+    <p>Pour un compte Google, choisissez <strong>Continuer avec Google</strong>. Vous n’avez pas besoin de mot de passe Prusa.</p>
+    <p id="status" role="status">Gardez cette fenêtre ouverte pendant la connexion.</p>
+    <button id="restart" type="button">Relancer la connexion</button>
+  </main>
+  <script>
+    const statusLine = document.getElementById('status');
+    window.xlLoginRetry = () => {
+      statusLine.textContent = 'La connexion n’a pas abouti. Vous pouvez réessayer.';
+    };
+    document.getElementById('restart').addEventListener('click', () => {
+      const bridge = window.PrusaSlicerWebviewMessage || window.webkit?.messageHandlers?.PrusaSlicerWebviewMessage;
+      if (!bridge) {
+        statusLine.textContent = 'Fermez cette fenêtre et relancez la connexion depuis XL+.';
+        return;
+      }
+      statusLine.textContent = 'Poursuivez la connexion dans le navigateur.';
+      bridge.postMessage(JSON.stringify({ event: 'reopenLogInBrowser' }));
+    });
+  </script>
+</body>
+</html>

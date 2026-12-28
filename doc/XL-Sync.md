@@ -43,11 +43,19 @@ Les modifications restent propres à chaque application. Les deux dossiers ne so
 
 Quitter **Prusa Slicer XL+** puis déplacer uniquement **Prusa Slicer XL+.app** du dossier Applications vers la corbeille. Le paquet ne contient aucun script de désinstallation. Les profils officiels et les copies du fork restent dans les dossiers ci-dessus. Pour conserver des profils créés uniquement dans le fork, garder son dossier de données. Ne pas supprimer le dossier de la bêta avec un outil de nettoyage.
 
-Le fork utilise un identifiant d’application, un dossier de données et des entrées de trousseau distincts. Il refuse de démarrer sur le dossier de données de la bêta ou avec des liens vers des profils partagés. Ne pas créer de lien entre les deux dossiers. Le retour de connexion Prusa via navigateur utilise toujours le protocole commun `prusaslicer://login`.
+Le fork utilise un identifiant d’application, un dossier de données et des entrées de trousseau distincts. Il refuse de démarrer sur le dossier de données de la bêta ou avec des liens vers des profils partagés. Ne pas créer de lien entre les deux dossiers. Sur Mac, la connexion au compte Prusa passe par une session d’authentification macOS propre à la fenêtre de XL+. Le fork ne demande plus à devenir l’application par défaut pour les liens `prusaslicer://`. Les liens de téléchargement externes restent gérés par l’application choisie par macOS.
+
+## Se connecter avec Google
+
+1. Si XL+ est déjà installé, quitter XL+ puis remplacer uniquement **Prusa Slicer XL+.app** par la nouvelle version. Lancer la copie du dossier Applications. Les profils et paramètres restent en place.
+2. Choisir **Compte Prusa** dans l’assistant ou dans le menu du compte. Pour une XL+ associée au service en ligne de Prusa, laisser **Prusa Connect Local** désactivé comme mode de connexion actif.
+3. Autoriser la connexion si macOS le demande. Dans le navigateur, choisir **Continuer avec Google** sur la page du compte Prusa. Utiliser le compte Google habituel. Aucun mot de passe Prusa supplémentaire n’est nécessaire.
+4. Laisser la fenêtre XL+ ouverte. La session macOS transmet la réponse à XL+ et la fenêtre doit se fermer une fois le compte reconnu. En cas d’annulation, utiliser **Relancer la connexion**. Cette action ouvre une nouvelle tentative et invalide la précédente.
+5. Vérifier que le compte et l’imprimante sont visibles. Ne pas copier le lien de retour ou un code de connexion dans un message ou un ticket.
 
 ## Premier essai sans impression
 
-1. Dans l’assistant du fork, configurer la XL+ à **5 têtes**. Vérifier les cinq buses, par exemple 0,4 mm haut débit si c’est le montage réel. Se connecter à Prusa Connect dans le slicer, puis sélectionner la bonne imprimante physique. Aucune clé d’imprimante n’est à renseigner dans GitHub. Les deux applications déclarent le lien de retour `prusaslicer://login`. Pour le premier essai, fermer la version officielle et vérifier que l’authentification revient bien dans Prusa Slicer XL+.
+1. Dans l’assistant du fork, configurer la XL+ à **5 têtes**. Vérifier les cinq buses, par exemple 0,4 mm haut débit si c’est le montage réel. Se connecter à Prusa Connect dans le slicer, puis sélectionner la bonne imprimante physique. Aucune clé d’imprimante n’est à renseigner dans GitHub. Vérifier que l’authentification revient dans Prusa Slicer XL+ même lorsque la version officielle reste ouverte.
 2. Vérifier sur l’écran de la machine les matériaux et couleurs enregistrés, puis vérifier leur remontée dans Connect. Laisser la machine disponible, en ligne et sans impression en cours.
 3. Créer un nouveau projet vide avec **Fichier → Nouveau projet**. Attendre la mise à jour avant d’importer un objet. Les numéros restent ceux de la machine, même si les premières têtes sont vides.
 4. Comparer **chaque tête** dans le slicer avec la machine. Après un changement de bobine, utiliser **Synchroniser les filaments XL** (*Sync XL filaments*) dans le panneau des extrudeurs d’un projet vide.
