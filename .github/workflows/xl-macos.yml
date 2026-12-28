@@ -129,6 +129,8 @@ jobs:
           path: |
             build/*.dmg
             build/*.dmg.sha256
+            build/*.zip
+            build/*.zip.sha256
           retention-days: 21
           compression-level: 0
           if-no-files-found: error

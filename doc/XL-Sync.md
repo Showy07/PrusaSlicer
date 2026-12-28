@@ -5,11 +5,11 @@ Cette version expérimentale synchronise le **nouveau projet** avec les filament
 ## Installer la version de test
 
 1. Dans [GitHub Actions](https://github.com/Showy07/PrusaSlicer/actions/workflows/xl-macos.yml), ouvrir la dernière exécution **réussie** de la branche `xl-sync`. Il faut être connecté à GitHub pour télécharger les artefacts.
-2. En bas de la page, télécharger `XL-Sync-arm64-…`. Décompresser le ZIP dans un dossier vide. Il contient un DMG et son fichier de contrôle. Pour vérifier le téléchargement, lancer `shasum -a 256 -c *.dmg.sha256` dans ce dossier. Le résultat attendu est `OK`.
-3. Ouvrir le DMG et copier **PrusaSlicer XL Sync.app** dans Applications. La cible est macOS 14 ou ultérieur sur puce Apple. La signature est locale (ad hoc), sans notarisation Apple. macOS peut demander une autorisation à la première ouverture. Conserver la version officielle à côté.
+2. En bas de la page, télécharger `XL-Sync-arm64-…`. Décompresser le ZIP dans un dossier vide. Il contient un DMG et son fichier de contrôle. Si le Mac de compilation ne peut pas créer ou vérifier une image disque, il fournit à la place un second ZIP contenant l’application signée. Pour vérifier le téléchargement, lancer `shasum -a 256 -c *.sha256` dans ce dossier. Le résultat attendu est `OK`.
+3. Ouvrir le DMG ou décompresser le second ZIP, puis copier **PrusaSlicer XL Sync.app** dans Applications. La cible est macOS 14 ou ultérieur sur puce Apple. La signature est locale (ad hoc), sans notarisation Apple. macOS peut demander une autorisation à la première ouverture. Conserver la version officielle à côté.
 4. Lancer **PrusaSlicer XL Sync**. La bêta utilise un dossier de préférences distinct, `~/Library/Application Support/PrusaSlicer3-dev-XL-Sync`.
 
-Si aucune exécution n’a encore abouti, aucun DMG n’est disponible. Le code publié seul ne suffit pas à installer l’application.
+Si aucune exécution n’a encore abouti, aucun installateur n’est disponible. Le code publié seul ne suffit pas à installer l’application.
 
 ## Premier essai sans impression
 
@@ -41,7 +41,7 @@ Un second essai consiste à rouvrir un 3MF enregistré avec d’autres couleurs.
 
 ## Compilation et mises à jour
 
-Le [workflow macOS](../.github/workflows/xl-macos.yml) démarre sur un envoi à `xl-sync` ou avec **Run workflow**. Laisser le champ du tag vide pour compiler la branche. Les dépendances sont mises en cache selon les scripts, les sources et l’environnement Xcode/CMake. L’application est recompilée sur une machine neuve. La chaîne vérifie le binaire arm64, la signature, le lancement CLI avec `--help` et le DMG. Les artefacts sont conservés 21 jours.
+Le [workflow macOS](../.github/workflows/xl-macos.yml) démarre sur un envoi à `xl-sync` ou avec **Run workflow**. Laisser le champ du tag vide pour compiler la branche. Les dépendances sont mises en cache selon les scripts, les sources et l’environnement Xcode/CMake. L’application est recompilée sur une machine neuve. La chaîne vérifie le binaire arm64, la signature, le lancement CLI avec `--help` et le DMG ou le ZIP de secours. Les artefacts sont conservés 21 jours.
 
 Chaque lundi à 06 h 19 UTC, le workflow compare le dernier tag de publication Prusa 3.0 à la version de la branche. En cas de différence il essaie une fusion et une compilation dans un espace temporaire. On peut aussi indiquer un tag officiel dans **Run workflow**. Cette procédure ne pousse aucune fusion dans le dépôt. Un conflit nécessite une adaptation du fork. Une mise à jour officielle installée sur le Mac ne met pas à jour XL Sync.
 

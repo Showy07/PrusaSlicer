@@ -67,7 +67,17 @@ codesign --verify --deep --strict --verbose=2 "$app"
 }
 grep -q -- '--help' build/xl-cli-help.txt
 ln -s /Applications "$stage/Applications"
-name="PrusaSlicer-XL-Sync-$version-arm64-$(git rev-parse --short HEAD).dmg"
-hdiutil create -ov -format UDZO -volname "PrusaSlicer XL Sync" -srcfolder "$stage" "build/$name"
-hdiutil verify "build/$name"
-(cd build && shasum -a 256 "$name" > "$name.sha256")
+base="PrusaSlicer-XL-Sync-$version-arm64-$(git rev-parse --short HEAD)"
+name="$base.dmg"
+if ! hdiutil create -ov -format UDZO -volname "PrusaSlicer XL Sync" -srcfolder "$stage" "build/$name" \
+    || ! hdiutil verify "build/$name"; then
+    # Some virtualized Macs cannot allocate a disk device. Preserve the signed
+    # bundle and verify the actual round-trip before offering a ZIP instead.
+    echo "::warning::Disk image unavailable. Packaging the signed application as ZIP."
+    rm -f "build/$name"
+    name="$base.zip"
+    ditto -c -k --sequesterRsrc --keepParent "$app" "build/$name"
+    ditto -x -k "build/$name" "$stage/check"
+    codesign --verify --deep --strict --verbose=2 "$stage/check/PrusaSlicer XL Sync.app"
+fi
+(cd build && shasum -a 256 "$name" > "$name.sha256" && shasum -a 256 -c "$name.sha256")
