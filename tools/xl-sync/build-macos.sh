@@ -60,8 +60,12 @@ cmake -DAPP="$app" -DPREFIX="$prefix" -P tools/xl-sync/bundle.cmake
 lipo -verify_arch arm64 "$contents/MacOS/PrusaSlicer"
 codesign --force --deep --sign - --timestamp=none "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
-"$contents/MacOS/PrusaSlicer" --help >build/xl-cli-help.txt
-test -s build/xl-cli-help.txt
+# ReadCLI directs both CLI11 output streams to stderr, even for successful help.
+"$contents/MacOS/PrusaSlicer" --help >build/xl-cli-help.txt 2>&1 || {
+    cat build/xl-cli-help.txt >&2
+    exit 1
+}
+grep -q -- '--help' build/xl-cli-help.txt
 ln -s /Applications "$stage/Applications"
 name="PrusaSlicer-XL-Sync-$version-arm64-$(git rev-parse --short HEAD).dmg"
 hdiutil create -ov -format UDZO -volname "PrusaSlicer XL Sync" -srcfolder "$stage" "build/$name"
