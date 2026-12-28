@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Sync XL filaments"
+msgstr "Synchroniser les filaments XL"
+
+msgid "XL Sync requires an empty project without color mixes."
+msgstr "Pour synchroniser les filaments, utilisez un projet vide sans mélange de couleurs."
+
+msgid "Select your five-head XL in Prusa Connect first."
+msgstr "Sélectionnez d’abord votre XL à cinq têtes dans Prusa Connect."
+
+msgid "Could not refresh the printers in Prusa Connect."
+msgstr "Impossible d’actualiser la liste des imprimantes dans Prusa Connect."
+
+msgid "Project changed while waiting for Prusa Connect. Sync canceled."
+msgstr "Le projet a changé pendant la lecture de Prusa Connect. Synchronisation annulée."
+
+msgid "Check the selected XL and its five nozzles in Prusa Connect."
+msgstr "Vérifiez la XL sélectionnée et ses cinq buses dans Prusa Connect."
+
+msgid "Select the XL to synchronize before continuing."
+msgstr "Sélectionnez la XL à synchroniser avant de continuer."
+
+msgid "Wait until the XL is online and idle."
+msgstr "Attendez que la XL soit en ligne et au repos."
+
+msgid "No loaded filament or incomplete data for the five XL heads."
+msgstr "Aucun filament chargé ou données incomplètes pour les cinq têtes de la XL."
+
+msgid "The current print preset does not support all loaded nozzles."
+msgstr "Le profil d’impression actuel ne prend pas en charge toutes les buses chargées."
+
+msgid "Save or discard edited filament presets before syncing."
+msgstr "Enregistrez ou annulez les modifications des profils de filament avant la synchronisation."
+
+msgid "Could not read the material database. Sync canceled."
+msgstr "Impossible de lire la base de matériaux. Synchronisation annulée."
+
+msgid "No compatible filament preset for XL head "
+msgstr "Aucun profil de filament compatible pour la tête XL n° "
