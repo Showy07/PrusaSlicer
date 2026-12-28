@@ -86,6 +86,7 @@ codesign --verify --deep --strict --verbose=2 "$app"
     exit 1
 }
 grep -q -- '--help' build/xl-cli-help.txt
+/usr/bin/python3 tests/xl_sync/performance.py "$contents/MacOS/PrusaSlicerXLPlus"
 ln -s /Applications "$stage/Applications"
 base="Prusa-Slicer-XL-Plus-$version-arm64-$(git rev-parse --short HEAD)${XL_LOCAL_SUFFIX:-}"
 name="$base.dmg"

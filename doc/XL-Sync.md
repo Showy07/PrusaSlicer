@@ -22,6 +22,24 @@ Le lanceur compile les sources locales telles quelles, sans changer de branche n
 
 Si aucune exécution n’a encore abouti, aucun installateur n’est disponible. Le code publié seul ne suffit pas à installer l’application.
 
+## Choisir le profil XL+ Performance
+
+Avec une **Prusa XL+ à cinq têtes équipées de buses haut débit de 0,4 mm**, ouvrir **Profil d’impression** dans la barre latérale. En anglais, ce champ se nomme **Print preset**.
+
+- **0.20mm** conserve le réglage Prusa **0.20mm Balanced ★**. C’est toujours le choix par défaut de cette imprimante.
+- **0.20mm XL+ Performance** sélectionne les réglages Performance sur les cinq têtes. La synchronisation des filaments ne force pas ce choix et ne change pas le nombre de têtes à activer pour ce profil.
+- Pour revenir aux réglages Prusa, choisir **0.20mm**. Comme pour les autres profils, le logiciel peut mémoriser le dernier choix et le projet 3MF conserve sa sélection. En cas de modifications manuelles non enregistrées, les enregistrer séparément avant de changer de profil.
+
+Le fork ajoute ces réglages en mémoire, sans écrire dans les dossiers des profils de Prusa ni dans les profils personnels. Cette variante utilise les préréglages Prusa installés comme base. Elle reste indisponible si les références de base manquent ou si un profil du même nom existe déjà.
+
+| Accélération en mm/s² | Prusa Balanced (bêta 1) | XL+ Performance |
+|---|---:|---:|
+| Périmètres internes | 3 000 | 4 500 |
+| Remplissage | 4 000 | 5 500 |
+| Remplissage plein interne | 4 000 | 5 000 |
+
+Les réglages des parois externes, des surfaces supérieures, de la première couche et des déplacements restent inchangés. Chaque filament conserve notamment son débit maximal et ses températures. Avant une longue série, comparer une pièce d’essai en vérifiant les vibrations visibles près des angles, les dimensions et la qualité du remplissage. Les temps de tranchage restent des estimations.
+
 ## Importer les filaments personnels de la bêta
 
 L’import est facultatif. Il copie uniquement les profils de filament FFF enregistrés par l’utilisateur dans le dossier standard de PrusaSlicer 3 bêta sur ce Mac. Les profils d’imprimante et d’impression, les comptes, les projets, les extensions et les clés d’accès restent en dehors de l’import.

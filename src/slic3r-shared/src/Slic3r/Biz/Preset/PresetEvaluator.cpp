@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
 
 #include "PresetMatchRuleFactor.hpp"
+#include "XLPerformance.hpp"
 
 #include <fmt/ranges.h>
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
@@ -645,6 +646,7 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
             if (hw_config.technology == Domain::PrinterTechnology::FFF) {
                 PresetCollectionEvaluator
                     tool_eval(tool_it->second, tool_names_it->second, m_eval, {}, hw_config.name);
+                const bool performance = XLPerformance::belongs_to(print_preset, XLPerformance::print_id);
                 for (const auto& tool : hw_config.tools) {
                     Expr::ValueMap tool_values = print_values;
                     append_tool_values(tool_values, tool);
@@ -653,6 +655,10 @@ PresetEvaluator::EvaluatedPrinterPresets PresetEvaluator::evaluate(const HwPrint
                     Domain::Preset::SingleToolEvaluatedToolPrintPresets eval_variants;
                     EvalPresetContexts tool_preset_variants = tool_eval.eval_preset(tool_values, lists);
                     for (const EvalPresetContext& tool_variant : tool_preset_variants) {
+                        // The normal selection logic retains compatible tool IDs. Use
+                        // disjoint sets so switching in either direction resets all heads.
+                        if (performance != XLPerformance::belongs_to(tool_variant, XLPerformance::tool_id))
+                            continue;
                         Domain::Preset::EvaluatedToolPrintPreset evaluated_tool_preset{
                             preset_from_context<Domain::ToolPrintSettings, std::monostate>(
                                 hw_config,
