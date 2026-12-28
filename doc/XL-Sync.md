@@ -1,19 +1,42 @@
-# PrusaSlicer XL Sync sur Mac Apple Silicon
+# Prusa Slicer XL+ sur Mac Apple Silicon
 
 Cette version expérimentale synchronise le **nouveau projet** avec les filaments d’une XL ou XL+ à cinq têtes. Elle s’appuie sur la connexion Prusa Connect intégrée. Elle ne modifie ni le firmware, ni les bobines dans Connect, ni les profils enregistrés. La lecture ne lance aucune impression.
 
 ## Installer la version de test
 
 1. Dans [GitHub Actions](https://github.com/Showy07/PrusaSlicer/actions/workflows/xl-macos.yml), ouvrir la dernière exécution **réussie** de la branche `xl-sync`. Il faut être connecté à GitHub pour télécharger les artefacts.
-2. En bas de la page, télécharger `XL-Sync-arm64-…`. Décompresser le ZIP dans un dossier vide. Il contient un DMG et son fichier de contrôle. Si le Mac de compilation ne peut pas créer ou vérifier une image disque, il fournit à la place un second ZIP contenant l’application signée. Pour vérifier le téléchargement, lancer `shasum -a 256 -c *.sha256` dans ce dossier. Le résultat attendu est `OK`.
-3. Ouvrir le DMG ou décompresser le second ZIP, puis copier **PrusaSlicer XL Sync.app** dans Applications. La cible est macOS 14 ou ultérieur sur puce Apple. La signature est locale (ad hoc), sans notarisation Apple. macOS peut demander une autorisation à la première ouverture. Conserver la version officielle à côté.
-4. Lancer **PrusaSlicer XL Sync**. La bêta utilise un dossier de préférences distinct, `~/Library/Application Support/PrusaSlicer3-dev-XL-Sync`.
+2. En bas de la page, télécharger `Prusa-Slicer-XL-Plus-arm64-…`. Décompresser le ZIP dans un dossier vide. Il contient un DMG et son fichier de contrôle. Si le Mac de compilation ne peut pas créer ou vérifier une image disque, il fournit à la place un second ZIP contenant l’application signée. Pour vérifier le téléchargement, lancer `shasum -a 256 -c *.sha256` dans ce dossier. Le résultat attendu est `OK`.
+3. Ouvrir le DMG ou décompresser le second ZIP, puis copier **Prusa Slicer XL+.app** dans Applications. La cible est macOS 14 ou ultérieur sur puce Apple. La signature est locale (ad hoc), sans notarisation Apple. macOS peut demander une autorisation à la première ouverture. Conserver la version officielle à côté.
+4. Lancer **Prusa Slicer XL+**. Le fork utilise un dossier de préférences distinct, `~/Library/Application Support/Prusa Slicer XL+`.
 
 Si aucune exécution n’a encore abouti, aucun installateur n’est disponible. Le code publié seul ne suffit pas à installer l’application.
 
+## Importer les filaments personnels de la bêta
+
+L’import est facultatif. Il copie uniquement les profils de filament FFF enregistrés par l’utilisateur dans le dossier standard de PrusaSlicer 3 bêta sur ce Mac. Les profils d’imprimante et d’impression, les comptes, les projets, les extensions et les clés d’accès restent en dehors de l’import.
+
+1. Enregistrer les modifications voulues dans PrusaSlicer 3 bêta. Dans **Prusa Slicer XL+**, installer le même fabricant et le profil d’imprimante correspondant dans l’assistant de configuration.
+2. Choisir **Fichier → Importer → Profils de filament de PrusaSlicer 3 bêta…**. Le dialogue indique le nombre de nouveaux profils, affiche jusqu’à dix noms et signale les conflits. Choisir **Non** pour quitter sans écrire de copie.
+3. Choisir **Oui** pour copier tous les nouveaux profils. Fermer puis relancer **Prusa Slicer XL+**. Les profils compatibles avec l’imprimante, la buse et les réglages d’impression sont alors disponibles dans la liste des filaments.
+
+La commande ne remplace jamais un fichier existant. Si le nom ou l’identifiant d’un profil existe déjà chez le même fabricant, l’import le laisse en place. Si une source change pendant la confirmation, elle est ignorée. Pour récupérer une nouvelle version d’un profil, l’enregistrer sous un nouveau nom dans la bêta avec un nouvel identifiant, puis relancer l’import.
+
+| Application | Dossier des profils personnels sur macOS |
+|---|---|
+| PrusaSlicer 3 bêta, lu par l’import | `~/Library/Application Support/PrusaSlicer3-dev/presets/user/` |
+| Prusa Slicer XL+, copies modifiables | `~/Library/Application Support/Prusa Slicer XL+/presets/user/` |
+
+Les modifications restent propres à chaque application. Les deux dossiers ne sont pas synchronisés. Une tête indiquant seulement « PLA » ne permet pas de reconnaître automatiquement une marque ou une recette personnelle. Vérifier la sélection avant de trancher.
+
+## Désinstaller le fork sur Mac
+
+Quitter **Prusa Slicer XL+** puis déplacer uniquement **Prusa Slicer XL+.app** du dossier Applications vers la corbeille. Le paquet ne contient aucun script de désinstallation. Les profils officiels et les copies du fork restent dans les dossiers ci-dessus. Pour conserver des profils créés uniquement dans le fork, garder son dossier de données. Ne pas supprimer le dossier de la bêta avec un outil de nettoyage.
+
+Le fork utilise un identifiant d’application, un dossier de données et des entrées de trousseau distincts. Il refuse de démarrer sur le dossier de données de la bêta ou avec des liens vers des profils partagés. Ne pas créer de lien entre les deux dossiers. Le retour de connexion Prusa via navigateur utilise toujours le protocole commun `prusaslicer://login`.
+
 ## Premier essai sans impression
 
-1. Dans l’assistant du fork, configurer la XL+ à **5 têtes**. Vérifier les cinq buses, par exemple 0,4 mm haut débit si c’est le montage réel. Se connecter à Prusa Connect dans le slicer, puis sélectionner la bonne imprimante physique. Aucune clé d’imprimante n’est à renseigner dans GitHub. Les deux applications déclarent le lien de retour `prusaslicer://login`. Pour le premier essai, fermer la version officielle et vérifier que l’authentification revient bien dans XL Sync.
+1. Dans l’assistant du fork, configurer la XL+ à **5 têtes**. Vérifier les cinq buses, par exemple 0,4 mm haut débit si c’est le montage réel. Se connecter à Prusa Connect dans le slicer, puis sélectionner la bonne imprimante physique. Aucune clé d’imprimante n’est à renseigner dans GitHub. Les deux applications déclarent le lien de retour `prusaslicer://login`. Pour le premier essai, fermer la version officielle et vérifier que l’authentification revient bien dans Prusa Slicer XL+.
 2. Vérifier sur l’écran de la machine les matériaux et couleurs enregistrés, puis vérifier leur remontée dans Connect. Laisser la machine disponible, en ligne et sans impression en cours.
 3. Créer un nouveau projet vide avec **Fichier → Nouveau projet**. Attendre la mise à jour avant d’importer un objet. Les numéros restent ceux de la machine, même si les premières têtes sont vides.
 4. Comparer **chaque tête** dans le slicer avec la machine. Après un changement de bobine, utiliser **Synchroniser les filaments XL** (*Sync XL filaments*) dans le panneau des extrudeurs d’un projet vide.
@@ -41,12 +64,12 @@ Un second essai consiste à rouvrir un 3MF enregistré avec d’autres couleurs.
 
 ## Compilation et mises à jour
 
-Le [workflow macOS](../.github/workflows/xl-macos.yml) démarre sur un envoi à `xl-sync` ou avec **Run workflow**. Laisser le champ du tag vide pour compiler la branche. Les dépendances sont mises en cache selon les scripts, les sources et l’environnement Xcode/CMake. L’application est recompilée sur une machine neuve. La chaîne vérifie le binaire arm64, la signature, le lancement CLI avec `--help` et le DMG ou le ZIP de secours. Les artefacts sont conservés 21 jours.
+Le [workflow macOS](../.github/workflows/xl-macos.yml) démarre sur un envoi à `xl-sync` ou avec **Run workflow**. Laisser le champ du tag vide pour compiler la branche. Les dépendances sont mises en cache selon les scripts, les sources et l’environnement Xcode/CMake. La compilation des dépendances et celle de l’application se font sur le même Mac. La chaîne vérifie le binaire arm64, la signature, le lancement CLI avec `--help` et le DMG ou le ZIP de secours. Les artefacts sont conservés 21 jours.
 
-Chaque lundi à 06 h 19 UTC, le workflow compare le dernier tag de publication Prusa 3.0 à la version de la branche. En cas de différence il essaie une fusion et une compilation dans un espace temporaire. On peut aussi indiquer un tag officiel dans **Run workflow**. Cette procédure ne pousse aucune fusion dans le dépôt. Un conflit nécessite une adaptation du fork. Une mise à jour officielle installée sur le Mac ne met pas à jour XL Sync.
+Chaque lundi à 06 h 19 UTC, le workflow compare le dernier tag de publication Prusa 3.0 à la version de la branche. En cas de différence il essaie une fusion et une compilation dans un espace temporaire. On peut aussi indiquer un tag officiel dans **Run workflow**. Cette procédure ne pousse aucune fusion dans le dépôt. Un conflit nécessite une adaptation du fork. Une mise à jour officielle installée sur le Mac ne met pas à jour Prusa Slicer XL+.
 
 ### Développement
 
 La base est [version_3.0.0-beta1](https://github.com/prusa3d/PrusaSlicer/tree/version_3.0.0-beta1). Le lecteur [XLFilamentSync.hpp](../src/slic3r-shared/include/Slic3r/Biz/PhysicalPrinter/XLFilamentSync.hpp) travaille sur les clés `tools.0` à `tools.4`, puis sur `material_package_instance.package.material`. Une valeur `null` explicite de `material_package_instance` indique une tête vide. La couleur provient de `primary_color.color_rgba`. Le code C++ réutilise la session et les listes de profils de PrusaSlicer.
 
-Avec un compilateur C++20 et les en-têtes nlohmann/json, exécuter `bash tools/xl-sync/test.sh /chemin/vers/include` depuis la racine du dépôt. Le répertoire fourni doit contenir `nlohmann/json.hpp`. Sans argument, le script cherche les dépendances compilées par le projet. Les tests utilisent [l’exemple XL fourni par Prusa](../src/slic3r-shared/test/data/hw_config_connect/printer_4.json), les 32 états de chargement, des réponses incomplètes, la sélection des profils et les réponses concurrentes. Ils ne nécessitent ni imprimante ni compte Connect.
+Avec un compilateur C++20 et les en-têtes nlohmann/json, exécuter `bash tools/xl-sync/test.sh /chemin/vers/include` depuis la racine du dépôt. Le répertoire fourni doit contenir `nlohmann/json.hpp`. Sans argument, le script cherche les dépendances compilées par le projet. Les tests utilisent [l’exemple XL fourni par Prusa](../src/slic3r-shared/test/data/hw_config_connect/printer_4.json), les 32 états de chargement, des réponses incomplètes, la sélection des profils et les réponses concurrentes. Les tests de copie utilisent des données fictives dans un répertoire temporaire et un lecteur de test. L’application utilise le lecteur YAML natif de PrusaSlicer. Les tests ne nécessitent ni imprimante ni compte Connect.

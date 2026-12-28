@@ -11,5 +11,5 @@ if [[ -n "${EXPECTED_UPSTREAM:-}" && "$upstream" != "$EXPECTED_UPSTREAM" ]]; the
 fi
 echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
 echo "Preview $UPSTREAM_TAG ($upstream) on $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-git -c user.name="XL Sync CI" -c user.email="ci@users.noreply.github.com" \
+git -c user.name="Prusa Slicer XL+ CI" -c user.email="ci@users.noreply.github.com" \
     merge --no-commit --no-ff "$upstream"

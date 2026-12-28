@@ -304,7 +304,7 @@ std::vector<std::string> xl_selection(const Domain::ConfigContainer& cc)
 void PhysicalPrinterInteractor::request_xl_sync(bool manual)
 {
     auto warn = [this, manual](const std::string& message) {
-        SPDLOG_INFO("XL Sync: {}", message);
+        SPDLOG_INFO("Prusa Slicer XL+: {}", message);
         if (manual)
             m_printer_preset_selector.warn(message);
     };
@@ -317,7 +317,7 @@ void PhysicalPrinterInteractor::request_xl_sync(bool manual)
         || cc->selected_preset().materials.size() != XL::heads)
         return;
     if (!m_project_interactor.selected_project_is_empty() || !cc->virtual_extruders().empty())
-        return warn(_u8L("XL Sync requires an empty project without color mixes."));
+        return warn(_u8L("Filament sync requires an empty project without color mixes."));
     if (manual && (!m_user_account_interactor.is_logged_in() || !is_connect_printer_selected()))
         return warn(_u8L("Select your five-head XL in Prusa Connect first."));
     if (!m_selected_uuid.empty() && !is_connect_printer_selected())
@@ -437,7 +437,7 @@ void PhysicalPrinterInteractor::request_xl_sync(bool manual)
             settings.set_colors_from_connect(project, container, std::move(colors));
             if (manual)
                 m_project_interactor.undo_provider().take_snapshot(UndoSnapshotType::EditExtruders);
-            SPDLOG_INFO("XL Sync: applied {} loaded heads", std::count(plan->enabled.begin(), plan->enabled.end(), true));
+            SPDLOG_INFO("Prusa Slicer XL+: applied {} loaded heads", std::count(plan->enabled.begin(), plan->enabled.end(), true));
         });
 }
 

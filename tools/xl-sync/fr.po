@@ -7,7 +7,7 @@ msgstr ""
 msgid "Sync XL filaments"
 msgstr "Synchroniser les filaments XL"
 
-msgid "XL Sync requires an empty project without color mixes."
+msgid "Filament sync requires an empty project without color mixes."
 msgstr "Pour synchroniser les filaments, utilisez un projet vide sans mélange de couleurs."
 
 msgid "Select your five-head XL in Prusa Connect first."
@@ -42,3 +42,42 @@ msgstr "Impossible de lire la base de matériaux. Synchronisation annulée."
 
 msgid "No compatible filament preset for XL head "
 msgstr "Aucun profil de filament compatible pour la tête XL n° "
+
+msgid "Filament profiles from PrusaSlicer 3 beta"
+msgstr "Profils de filament de PrusaSlicer 3 bêta"
+
+msgid "About Prusa Slicer XL+"
+msgstr "À propos de Prusa Slicer XL+"
+
+msgid "Cannot access the profile folders. Check permissions and symbolic links."
+msgstr "Accès impossible aux dossiers de profils. Vérifiez les autorisations et les liens symboliques."
+
+msgid "Import requires the default Prusa Slicer XL+ data folder."
+msgstr "Pour importer, utilisez le dossier de données par défaut de Prusa Slicer XL+."
+
+msgid " already present or conflicting, "
+msgstr " déjà présents ou en conflit, "
+
+msgid " invalid or linked."
+msgstr " non valides ou liés."
+
+msgid "No new filament profiles found."
+msgstr "Aucun nouveau profil de filament trouvé."
+
+msgid "Copy new filament profiles to Prusa Slicer XL+?"
+msgstr "Copier les nouveaux profils de filament dans Prusa Slicer XL+ ?"
+
+msgid "The originals and existing copies will stay unchanged."
+msgstr "Les originaux et les copies existantes resteront intacts."
+
+msgid " to import. "
+msgstr " à importer. "
+
+msgid " filament profiles copied."
+msgstr " profils de filament copiés."
+
+msgid "Restart Prusa Slicer XL+ to load the new profiles."
+msgstr "Redémarrez Prusa Slicer XL+ pour charger les nouveaux profils."
+
+msgid "Some files changed or could not be copied. Check and retry."
+msgstr "Certains fichiers ont changé ou n’ont pas pu être copiés. Vérifiez-les et réessayez."

@@ -1,3 +1,4 @@
+#include "Slic3r/XLPaths.hpp"
 #include "MainFrame.hpp"
 #include "MainFrameDropTarget.hpp"
 
@@ -92,7 +93,13 @@ MainFrame::MainFrame(
     Navigator& navigator,
     std::shared_ptr<ProjectSaver> project_saver
 ) :
-    wxFrame(nullptr, wxID_ANY, from_u8(::Slic3r::BUILD_ID), wxDefaultPosition,wxDefaultSize,
+    wxFrame(nullptr, wxID_ANY,
+#ifdef __APPLE__
+        from_u8(std::string(XLPaths::app) + " " + ::Slic3r::VERSION),
+#else
+        from_u8(::Slic3r::BUILD_ID),
+#endif
+        wxDefaultPosition, wxDefaultSize,
         wxDEFAULT_FRAME_STYLE, from_u8("mainframe")),
     m_workbench(workbench),
     m_project_interactor(project_interactor),
@@ -101,9 +108,11 @@ MainFrame::MainFrame(
     m_project_saver(project_saver),
     m_projects_changed_listener_scope(m_project_interactor, *this)
 {
+#if defined(_WIN32)
     // AppInstanceCheck on Windows expects "PrusaSlicer" in the title
     // (in AppInstanceMessageHandlerWin32.cpp). Better check it.
     ASSERT(into_u8(this->GetTitle()).find("PrusaSlicer") != std::string::npos);
+#endif
 
     // Load the icon either from the exe, or from the ico file.
 #if _WIN32

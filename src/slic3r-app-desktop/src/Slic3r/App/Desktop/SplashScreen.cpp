@@ -1,3 +1,4 @@
+#include "Slic3r/XLPaths.hpp"
 #include "SplashScreen.hpp"
 #include "MainFrame.hpp"
 
@@ -272,7 +273,7 @@ void SplashScreen::ConstantText::init(const wxFont& init_font, bool is_editor, i
     using namespace WX;
 
     // title
-    title = from_u8(SLIC3R_APP_NAME); // is_editor ? SLIC3R_APP_NAME : GCODEVIEWER_APP_NAME;
+    title = from_u8(XLPaths::app);
 
     // dynamically get the version to display
     // TRN: {} is a placeholder for version number

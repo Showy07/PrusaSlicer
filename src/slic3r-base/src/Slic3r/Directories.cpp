@@ -1,3 +1,4 @@
+#include "Slic3r/XLPaths.hpp"
 #include "Slic3r/Directories.hpp"
 
 #include "Slic3r/Log.hpp"
@@ -249,6 +250,10 @@ static std::string get_platform_data_dir()
 namespace {
 std::string versioned_datadir_name()
 {
+#ifdef __APPLE__
+    // Keep this path stable when switching from a prerelease to a stable build.
+    return XLPaths::app;
+#else
     Semver semver(::Slic3r::VERSION);
     bool is_alpha = semver.prerelease() && std::string{semver.prerelease()}.find("alpha") != std::string::npos;
     bool is_beta = semver.prerelease() && std::string{semver.prerelease()}.find("beta") != std::string::npos;
@@ -260,6 +265,7 @@ std::string versioned_datadir_name()
 
     // Do not migrate or overwrite settings of the official beta.
     return datadir_name + "-XL-Sync";
+#endif
 }
 } // namespace
 

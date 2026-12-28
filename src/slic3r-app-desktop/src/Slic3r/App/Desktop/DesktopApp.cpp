@@ -1,3 +1,4 @@
+#include "Slic3r/XLPaths.hpp"
 #include "DesktopApp.hpp"
 
 #include "MainFrame.hpp"
@@ -247,6 +248,9 @@ int run(const Slic3r::App::InitParams& init_params, AppServices& app_services)
 
 bool DesktopApp::OnInit()
 {
+#ifdef __APPLE__
+    SetAppDisplayName(WX::from_u8(XLPaths::app));
+#endif
     // First, so that no wx dialog is shown in test mode, not even during startup.
     if (m_init_params.misc.test_mode) {
         m_test_dialogs = std::make_shared<Testing::TestDialogs>();

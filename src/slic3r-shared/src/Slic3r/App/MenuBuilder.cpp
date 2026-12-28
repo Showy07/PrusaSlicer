@@ -77,6 +77,8 @@ std::string MenuBuilder::item_name_translated(UniversalMenuItemName menu_item_na
                     return Biz::_u8L("Import");
                 case MenuItemName::ImportGeometry:
                     return Biz::_u8L("Import STL/3MF");
+                case MenuItemName::ImportBetaFilaments:
+                    return Biz::_u8L("Filament profiles from PrusaSlicer 3 beta") + dots;
                 case MenuItemName::ImportZip:
                     return Biz::_u8L("Import ZIP archive");
                 case MenuItemName::JumpToValue:
@@ -136,7 +138,7 @@ std::string MenuBuilder::item_name_translated(UniversalMenuItemName menu_item_na
                 case MenuItemName::ReportAnIssue:
                     return Biz::_u8L("Report PrusaSlicer issue");
                 case MenuItemName::About:
-                    return Biz::_u8L("About PrusaSlicer");
+                    return Biz::_u8L("About Prusa Slicer XL+");
                 case MenuItemName::TipOfTheDay:
                     return Biz::_u8L("Show tip of the day");
                 case MenuItemName::KeyboardShortcutsDialog:
@@ -332,6 +334,7 @@ Render::Icon MenuBuilder::item_icon(UniversalMenuItemName menu_item_name)
         return Render::Icon::TobBarSave;
     case MenuItemName::ImportGeometry:
     case MenuItemName::ImportZip:
+    case MenuItemName::ImportBetaFilaments:
         return Render::Icon::AddObject;
     case MenuItemName::ShapeGallery:
     case MenuItemName::AddObjectShape:

@@ -21,7 +21,7 @@
 {
     NSString *nsver = [NSString stringWithFormat: @"%@%@", @"OtherPrusaSlicerInstanceMessage", version_hash];
     [[NSDistributedNotificationCenter defaultCenter] addObserver:self selector:@selector(message_update:) name:nsver object:nil suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
-    NSString *nsnover = [NSString stringWithFormat: @"%@", @"OtherPrusaSlicerMulticastMessage"];
+    NSString *nsnover = [NSString stringWithFormat: @"%@", @"io.github.showy07.prusaslicer-xl-plus.multicast"];
     [[NSDistributedNotificationCenter defaultCenter] addObserver:self selector:@selector(message_multicast_update:) name:nsnover object:nil suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
 }
 
@@ -71,7 +71,7 @@ void AppInstanceMessageSenderMac::multicast_message(const std::string& message_t
     std::string msg = compose_message_json(message_type, message_data);
     NSString *nsmsg = [NSString stringWithCString:msg.c_str() encoding:[NSString defaultCStringEncoding]];
     //NSLog(@"multicast_message %@", nsmsg);
-    NSString *notifname = [NSString stringWithFormat: @"%@", @"OtherPrusaSlicerMulticastMessage"];
+    NSString *notifname = [NSString stringWithFormat: @"%@", @"io.github.showy07.prusaslicer-xl-plus.multicast"];
     [[NSDistributedNotificationCenter defaultCenter] postNotificationName:notifname object:nil userInfo:[NSDictionary dictionaryWithObject:nsmsg forKey:@"data"] deliverImmediately:YES]; 
 }
 

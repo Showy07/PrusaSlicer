@@ -9,6 +9,16 @@
 
 namespace Slic3r::Biz::WX {
 
+static wxString service_name(const std::string& opt)
+{
+#ifdef __APPLE__
+    // Never read or replace the official application's Keychain entries.
+    return App::WX::from_u8("io.github.showy07.prusaslicer-xl-plus." + opt);
+#else
+    return App::WX::from_u8(opt);
+#endif
+}
+
 bool SecretStore::save_secret(const std::string& opt, const std::string& usr, const std::string& psswd)
 { 
     wxSecretStore store = wxSecretStore::GetDefault();
@@ -18,7 +28,7 @@ bool SecretStore::save_secret(const std::string& opt, const std::string& usr, co
         SPDLOG_ERROR(msg);
         return false;
     }
-    const wxString service = App::WX::from_u8(opt);
+    const wxString service = service_name(opt);
     const wxString username = App::WX::from_u8(usr);
     const wxSecretValue password(App::WX::from_u8(psswd));
     if (!store.Save(service, username, password)) {
@@ -37,7 +47,7 @@ bool SecretStore::load_secret(const std::string& opt, std::string& usr, std::str
         SPDLOG_ERROR(msg);
         return false;
     }
-    const wxString service = App::WX::from_u8(opt);
+    const wxString service = service_name(opt);
     wxString username;
     wxSecretValue password;
     if (!store.Load(service, username, password)) {

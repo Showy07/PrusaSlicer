@@ -38,6 +38,11 @@
 #include "Slic3r/App/Plater/PlaterRenderModule.hpp"
 #include "Slic3r/App/Plater/TextGizmo.hpp"
 
+#ifdef __APPLE__
+#include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
+#include "Slic3r/Biz/Preset/IO/XLProfileImport.hpp"
+#endif
+
 #include <optional>
 
 namespace Slic3r::App {
@@ -2171,6 +2176,95 @@ void MenuCommandRegistrar::register_main_menu_commands(Lua::PluginSystem* plugin
         );
 }
 
+#ifdef __APPLE__
+namespace {
+namespace Imports = Slic3r::Biz::Preset::IO::XLImport;
+
+// Parse with the same schema the application will use at the next startup.
+// Ignore anything other than a single user filament. Use both the internal
+// identifier and the displayed names to detect renamed duplicates.
+std::optional<Imports::Identity> parse_xl_filament(std::string_view yaml)
+{
+    try {
+        Biz::Preset::IO::PresetLoader loader;
+        loader.load_from_string(yaml, Domain::Preset::PresetOrigin::User);
+        const auto& groups = loader.presets();
+        const auto it = groups.find(Domain::Preset::PresetKind::FdmMaterial);
+        if (groups.size() != 1 || it == groups.end() || it->second.size() != 1)
+            return {};
+        const auto& root = it->second.front();
+        Imports::Identity info{root.id, {}};
+        const auto visit = [&](const auto& self, const Domain::Preset::PresetNode& node) -> void {
+            if (node.name && !node.name->empty())
+                info.names.insert(*node.name);
+            for (const auto& variant : node.variants)
+                self(self, variant);
+        };
+        visit(visit, root);
+        return info;
+    } catch (const std::exception&) {
+        return {};
+    }
+}
+
+void import_xl_filaments()
+{
+    auto& dialogs = AppServices::instance().dialog_manager();
+    const auto title = _u8L("Filament profiles from PrusaSlicer 3 beta");
+    const auto error = _u8L("Cannot access the profile folders. Check permissions and symbolic links.");
+    const auto target = std::filesystem::path(get_default_datadir());
+    if (data_dir() != target.string() || target.filename() != XLPaths::app) {
+        dialogs.show_warning_dialog(_u8L("Import requires the default Prusa Slicer XL+ data folder."), title);
+        return;
+    }
+    const auto support = target.parent_path();
+    try {
+        auto preview = Imports::scan(support, parse_xl_filament);
+        const auto stats = std::to_string(preview.conflicts) + _u8L(" already present or conflicting, ")
+            + std::to_string(preview.invalid) + _u8L(" invalid or linked.");
+        if (preview.files.empty()) {
+            dialogs.show_info_dialog(_u8L("No new filament profiles found.") + "\n" + stats, title);
+            return;
+        }
+        auto question = _u8L("Copy new filament profiles to Prusa Slicer XL+?") + "\n"
+            + _u8L("The originals and existing copies will stay unchanged.") + "\n\n"
+            + std::to_string(preview.files.size()) + _u8L(" to import. ") + stats + "\n";
+        size_t shown = 0;
+        for (const auto& file : preview.files) {
+            if (++shown > 10) {
+                question += "\n…";
+                break;
+            }
+            question += "\n• " + file.relative.stem().string().substr(9);
+        }
+        dialogs.show_yesno_dialog(title, question,
+            [support, title, error, preview = std::move(preview)](bool yes) {
+                if (!yes)
+                    return;
+                auto& result = AppServices::instance().dialog_manager();
+                try {
+                    const auto copied = Imports::apply(support, preview, parse_xl_filament);
+                    auto summary = std::to_string(copied) + " / " + std::to_string(preview.files.size())
+                        + _u8L(" filament profiles copied.");
+                    if (copied)
+                        summary += "\n" + _u8L("Restart Prusa Slicer XL+ to load the new profiles.");
+                    if (copied != preview.files.size()) {
+                        summary += "\n" + _u8L("Some files changed or could not be copied. Check and retry.");
+                        result.show_warning_dialog(summary, title);
+                    } else {
+                        result.show_info_dialog(summary, title);
+                    }
+                } catch (const std::exception&) {
+                    result.show_error_dialog(error, title);
+                }
+            });
+    } catch (const std::exception&) {
+        dialogs.show_error_dialog(error, title);
+    }
+}
+} // namespace
+#endif
+
 void MenuCommandRegistrar::register_file_menu_import_commands()
 {
     m_menu_manager
@@ -2199,6 +2293,12 @@ void MenuCommandRegistrar::register_file_menu_import_commands()
                 }
             )
         )
+#ifdef __APPLE__
+        .register_menu_item(
+            {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportBetaFilaments},
+            std::make_unique<UIItemCommand>(CommandName::ImportBetaFilaments, [] { import_xl_filaments(); })
+        )
+#endif
         // File -> Import -> Import ZIP archive
         .register_menu_item(
             {MenuItemName::FileMenu, MenuItemName::Import, MenuItemName::ImportZip},

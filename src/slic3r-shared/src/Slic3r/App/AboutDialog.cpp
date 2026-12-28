@@ -1,3 +1,4 @@
+#include "Slic3r/XLPaths.hpp"
 #include "Slic3r/App/AboutDialog.hpp"
 
 #include "Slic3r/App/AppServices.hpp"
@@ -90,7 +91,7 @@ std::string version_info()
 {
     return fmt::format(
         "{} {}\nBuild: {}\nSystem: {}",
-        SLIC3R_APP_NAME,
+        XLPaths::app,
         SLIC3R_VERSION,
         SLIC3R_BUILD_ID,
         system_info()
@@ -209,7 +210,7 @@ AboutDialog::AboutDialog(Navigator& navigator) :
     Dialog(
         {
             // TRN About dialog. Title of the tab with the application version and its authors.
-            Biz::_u8L("About PrusaSlicer"),
+            Biz::_u8L("About Prusa Slicer XL+"),
             // TRN About dialog. Title of the tab with the copyrights of the used libraries.
             Biz::_u8L("Third-party libraries"),
         },
@@ -302,7 +303,7 @@ void AboutDialog::build_header()
     info->set_flex_grow(1);
 
     // The part of the application name which starts with "Slicer" takes the accent color
-    const std::string_view app_name{SLIC3R_APP_NAME};
+    const std::string_view app_name{XLPaths::app};
     const size_t accent_position = app_name.rfind(TITLE_ACCENT_WORD);
 
     Item* title = info->emplace_back<Item>();

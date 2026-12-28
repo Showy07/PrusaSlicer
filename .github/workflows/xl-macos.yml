@@ -1,4 +1,4 @@
-name: XL Sync · Apple Silicon
+name: Prusa Slicer XL+ · Apple Silicon
 on:
   push:
     branches: [xl-sync]
@@ -69,14 +69,11 @@ jobs:
           echo "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63  $header" | sha256sum -c -
           bash tools/xl-sync/test.sh "$RUNNER_TEMP/include"
 
-  dependencies:
+  build-mac:
     needs: prepare
     if: needs.prepare.outputs.build == 'true'
     runs-on: macos-26
     timeout-minutes: 345
-    outputs:
-      key: ${{ steps.key.outputs.key }}
-      upstream: ${{ steps.merge.outputs.upstream }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,43 +86,37 @@ jobs:
       - run: bash tools/xl-sync/setup.sh
       - id: key
         env:
+          PREVIEW: ${{ needs.prepare.outputs.tag }}
           DEPS_HASH: ${{ hashFiles('deps/**', 'cmake/**', 'tools/xl-sync/build-macos.sh', 'tools/xl-sync/setup.sh') }}
         run: |
           set -euo pipefail
           fingerprint="$( (xcodebuild -version; cmake --version; echo "$GITHUB_WORKSPACE $MACOSX_DEPLOYMENT_TARGET") | shasum -a 256 | cut -c1-16 )"
-          echo "key=xl-arm64-v1-$fingerprint-$DEPS_HASH" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          echo "key=xl-arm64-v2-$fingerprint-$DEPS_HASH" >> "$GITHUB_OUTPUT"
+          # Only reuse the initial beta cache for its exact dependency sources
+          # and installer, never for a preview merge or another Xcode toolchain.
+          if [[ -z "$PREVIEW" && "$(git rev-parse HEAD:deps)" == 805baa80de8bf01380ce2ae959465b2e27965d04 \
+                && "$(git rev-parse HEAD:cmake)" == 0910a3dad66c1252c5130f8b6c9178c342eca326 \
+                && "$(git rev-parse HEAD:tools/xl-sync/setup.sh)" == d426d4fb1b2e946eaa88aaf68f463fab469f0d0f ]]; then
+            echo "legacy=xl-arm64-v1-$fingerprint-" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: deps
         with:
           path: deps/build/destdir
           key: ${{ steps.key.outputs.key }}
-      - if: steps.deps.outputs.cache-hit != 'true'
+          restore-keys: ${{ steps.key.outputs.legacy }}
+      - if: steps.deps.outputs.cache-matched-key == ''
         run: bash tools/xl-sync/build-macos.sh deps
       - run: bash tools/xl-sync/test.sh
-
-  package:
-    needs: [prepare, dependencies]
-    runs-on: macos-26
-    timeout-minutes: 345
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: ${{ needs.prepare.outputs.tag != '' && '0' || '1' }}
-      - env:
-          UPSTREAM_TAG: ${{ needs.prepare.outputs.tag }}
-          EXPECTED_UPSTREAM: ${{ needs.dependencies.outputs.upstream }}
-        run: bash tools/xl-sync/preview.sh
-      - run: bash tools/xl-sync/setup.sh
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: deps/build/destdir
-          key: ${{ needs.dependencies.outputs.key }}
-          fail-on-cache-miss: true
+          key: ${{ steps.key.outputs.key }}
       - run: bash tools/xl-sync/build-macos.sh app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: XL-Sync-arm64-${{ github.run_number }}
+          name: Prusa-Slicer-XL-Plus-arm64-${{ github.run_number }}
           path: |
             build/*.dmg
             build/*.dmg.sha256

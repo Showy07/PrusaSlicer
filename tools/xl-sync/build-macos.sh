@@ -33,10 +33,10 @@ fi
 test -n "$exe" && test -x "$exe"
 stage="$(mktemp -d "$PWD/build/xl-package.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
-app="$stage/PrusaSlicer XL Sync.app"
+app="$stage/Prusa Slicer XL+.app"
 contents="$app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Frameworks"
-cp "$exe" "$contents/MacOS/PrusaSlicer"
+cp "$exe" "$contents/MacOS/PrusaSlicerXLPlus"
 ditto resources "$contents/Resources"
 cp resources/icons/PrusaSlicer.icns "$contents/Resources/"
 fr="$contents/Resources/localization/fr"
@@ -49,27 +49,28 @@ cp build/src/Info.plist "$contents/Info.plist"
 version="$(sed -nE 's/^set\(SLIC3R_VERSION "([^"]+)"\).*/\1/p' version.inc)"
 test -n "$version"
 plist="$contents/Info.plist"
-plutil -replace CFBundleExecutable -string PrusaSlicer "$plist"
-plutil -replace CFBundleName -string "PrusaSlicer XL Sync" "$plist"
-plutil -replace CFBundleIdentifier -string "io.github.showy07.prusaslicer-xl-sync" "$plist"
+plutil -replace CFBundleExecutable -string PrusaSlicerXLPlus "$plist"
+plutil -replace CFBundleName -string "Prusa Slicer XL+" "$plist"
+plutil -insert CFBundleDisplayName -string "Prusa Slicer XL+" "$plist"
+plutil -replace CFBundleIdentifier -string "io.github.showy07.prusaslicer-xl-plus" "$plist"
 plutil -replace CFBundleShortVersionString -string "${version%%-*}" "$plist"
 plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER:-1}" "$plist"
 plutil -lint "$plist"
 # Include non-system dylibs rather than relying on a Homebrew installation on the Mac.
 cmake -DAPP="$app" -DPREFIX="$prefix" -P tools/xl-sync/bundle.cmake
-lipo -verify_arch arm64 "$contents/MacOS/PrusaSlicer"
+lipo -verify_arch arm64 "$contents/MacOS/PrusaSlicerXLPlus"
 codesign --force --deep --sign - --timestamp=none "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 # ReadCLI directs both CLI11 output streams to stderr, even for successful help.
-"$contents/MacOS/PrusaSlicer" --help >build/xl-cli-help.txt 2>&1 || {
+"$contents/MacOS/PrusaSlicerXLPlus" --help >build/xl-cli-help.txt 2>&1 || {
     cat build/xl-cli-help.txt >&2
     exit 1
 }
 grep -q -- '--help' build/xl-cli-help.txt
 ln -s /Applications "$stage/Applications"
-base="PrusaSlicer-XL-Sync-$version-arm64-$(git rev-parse --short HEAD)"
+base="Prusa-Slicer-XL-Plus-$version-arm64-$(git rev-parse --short HEAD)"
 name="$base.dmg"
-if ! hdiutil create -ov -format UDZO -volname "PrusaSlicer XL Sync" -srcfolder "$stage" "build/$name" \
+if ! hdiutil create -ov -format UDZO -volname "Prusa Slicer XL+" -srcfolder "$stage" "build/$name" \
     || ! hdiutil verify "build/$name"; then
     # Some virtualized Macs cannot allocate a disk device. Preserve the signed
     # bundle and verify the actual round-trip before offering a ZIP instead.
@@ -78,6 +79,6 @@ if ! hdiutil create -ov -format UDZO -volname "PrusaSlicer XL Sync" -srcfolder "
     name="$base.zip"
     ditto -c -k --sequesterRsrc --keepParent "$app" "build/$name"
     ditto -x -k "build/$name" "$stage/check"
-    codesign --verify --deep --strict --verbose=2 "$stage/check/PrusaSlicer XL Sync.app"
+    codesign --verify --deep --strict --verbose=2 "$stage/check/Prusa Slicer XL+.app"
 fi
 (cd build && shasum -a 256 "$name" > "$name.sha256" && shasum -a 256 -c "$name.sha256")

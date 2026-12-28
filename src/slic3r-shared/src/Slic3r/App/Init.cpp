@@ -4,6 +4,10 @@
 #include "Slic3r/Biz/PresetUpdater/PresetUpdaterStaging.hpp"
 #include "Slic3r/Biz/Utils/CopyFile.hpp"
 #include "Slic3r/Directories.hpp"
+#ifdef __APPLE__
+#include "Slic3r/XLPaths.hpp"
+#include "Slic3r/DirectoriesMacUtils.hpp"
+#endif
 #include "Slic3r/Platform.hpp"
 #include "Slic3r/Log.hpp"
 
@@ -68,7 +72,10 @@ void init_common()
 
     const boost::filesystem::path log_path =
         boost::filesystem::path{Slic3r::get_default_datadir()} / "shared_runtime" / "log.txt";
-    Slic3r::set_file_log_config(FileLogConfig{log_path.string(), log_file_max_size});
+#ifdef __APPLE__
+    if (XLPaths::independent(get_platform_data_dir(), get_default_datadir()))
+#endif
+        Slic3r::set_file_log_config(FileLogConfig{log_path.string(), log_file_max_size});
     Slic3r::init_logging();
 
     Slic3r::set_log_level(log_level_from_env().value_or(default_log_level()));
@@ -203,6 +210,12 @@ void init_paths(const InitParams& init_params)
     Slic3r::set_cache_dir(Slic3r::get_default_cachedir());
 
     boost::filesystem::path data_dir_path(Slic3r::data_dir());
+#ifdef __APPLE__
+    if (!XLPaths::independent(get_platform_data_dir(), Slic3r::data_dir()))
+        throw boost::filesystem::filesystem_error(
+            "Prusa Slicer XL+ requires an independent user preset folder",
+            data_dir_path, boost::system::errc::make_error_code(boost::system::errc::permission_denied));
+#endif
     if (!boost::filesystem::exists(data_dir_path)
         || !boost::filesystem::is_directory(data_dir_path))
     {
