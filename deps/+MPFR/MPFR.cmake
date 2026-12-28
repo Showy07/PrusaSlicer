@@ -31,6 +31,13 @@ else ()
 
     message(STATUS "${PROJECT_NAME}_DEP_INSTALL_PREFIX=${${PROJECT_NAME}_DEP_INSTALL_PREFIX}")
 
+    # The official release tarball includes configure. A local Apple build
+    # without GNU Autotools can use it directly, without regenerating it.
+    set(_mpfr_bootstrap "autoreconf -f -i && ")
+    if(APPLE AND XL_MPFR_RELEASE_CONFIGURE)
+        set(_mpfr_bootstrap "")
+    endif()
+
     ExternalProject_Add(dep_MPFR
         EXCLUDE_FROM_ALL ON
         #URL http://ftp.vim.org/ftp/gnu/mpfr/mpfr-3.1.6.tar.bz2 https://www.mpfr.org/mpfr-3.1.6/mpfr-3.1.6.tar.bz2  # mirrors are allowed
@@ -42,7 +49,7 @@ else ()
         CONFIGURE_COMMAND
             ${CMAKE_COMMAND} -E env
                 sh -c
-                "autoreconf -f -i && \
+                "${_mpfr_bootstrap}\
                  CFLAGS='${_gmp_ccflags}' \
                  CXXFLAGS='${_gmp_ccflags}' \
                  ./configure ${_cross_compile_arg} \

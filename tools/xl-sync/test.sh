@@ -11,3 +11,4 @@ trap 'rm -rf "$work"' EXIT
     -Isrc/slic3r-shared/include -Isrc/slic3r-base/include \
     tests/xl_sync/import.cpp -o "$work/check-import"
 "$work/check-import" "$work/profile test"
+python3 tests/xl_sync/catalogue.py

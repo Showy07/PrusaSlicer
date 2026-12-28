@@ -10,10 +10,12 @@ prefix="$PWD/deps/build/destdir/usr/local"
 common=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
         -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET")
 phase="${1:-all}"
-case "$phase" in deps|app|all) ;; *) echo "Use deps, app or all"; exit 2 ;; esac
+case "$phase" in configure|deps|app|all) ;; *) echo "Use configure, deps, app or all"; exit 2 ;; esac
 
 if [[ "$phase" != app ]]; then
-    cmake -S deps -B deps/build "${common[@]}"
+    cmake -S deps -B deps/build "${common[@]}" \
+        "-DXL_MPFR_RELEASE_CONFIGURE:BOOL=${XL_MPFR_RELEASE_CONFIGURE:-OFF}"
+    [[ "$phase" != configure ]] || exit 0
     cmake --build deps/build --parallel "$CMAKE_BUILD_PARALLEL_LEVEL"
     test -s "$prefix/include/nlohmann/json.hpp"
     test -s "$prefix/share/matdb/matdb.zip"
@@ -21,10 +23,24 @@ if [[ "$phase" != app ]]; then
 fi
 
 bash tools/xl-sync/test.sh "$prefix/include"
-cmake -S . -B build -G Ninja "${common[@]}" \
+cmake -S . -B build -G "${XL_GENERATOR:-Ninja}" "${common[@]}" \
     -DCMAKE_PREFIX_PATH="$prefix" -DSLIC3R_GUI=ON -DSLIC3R_STATIC=ON \
     -DSLIC3R_BUILD_TESTS=OFF -DSLIC3R_SENTRY_DSN= -DSLIC3R_RELEASE_DEBUG_SYMBOLS=OFF
-cmake --build build --target slic3r-app-launcher --parallel "$CMAKE_BUILD_PARALLEL_LEVEL"
+# Dependency builds already run their own parallel sub-builds. The app
+# uses a single Ninja/Make invocation and can use more of a local Mac.
+jobs="$CMAKE_BUILD_PARALLEL_LEVEL"
+if [[ -n "${XL_LOCAL_SUFFIX:-}" ]]; then
+    ram="$(sysctl -n hw.memsize 2>/dev/null || echo 0)"
+    cores="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 0)"
+    if [[ "$ram" =~ ^[0-9]+$ && "$cores" =~ ^[0-9]+$ ]]; then
+        if (( ram >= 32 * 1024 ** 3 && cores >= 10 )); then jobs=6
+        elif (( ram >= 24 * 1024 ** 3 && cores >= 8 )); then jobs=4
+        fi
+    fi
+    jobs="${XL_APP_JOBS:-$jobs}"
+fi
+echo "Application build parallelism: $jobs"
+cmake --build build --target slic3r-app-launcher --parallel "$jobs"
 
 exe="$PWD/build/src/slic3r-app-launcher/slic3r-app-launcher"
 if [[ ! -x "$exe" ]]; then
@@ -40,10 +56,8 @@ cp "$exe" "$contents/MacOS/PrusaSlicerXLPlus"
 ditto resources "$contents/Resources"
 cp resources/icons/PrusaSlicer.icns "$contents/Resources/"
 fr="$contents/Resources/localization/fr"
-msgcat --use-first "$fr/PrusaSlicer_fr.po" tools/xl-sync/fr.po -o "$stage/fr.po"
-msgfmt --check-format "$stage/fr.po" -o "$fr/PrusaSlicer.mo"
+/usr/bin/python3 tools/xl-sync/merge-fr.py "$fr/PrusaSlicer.mo"
 cp "$fr/PrusaSlicer.mo" "$fr/LC_MESSAGES/PrusaSlicer.mo"
-rm "$stage/fr.po"
 test -s "$contents/Resources/matdb/matdb.zip"
 cp build/src/Info.plist "$contents/Info.plist"
 version="$(sed -nE 's/^set\(SLIC3R_VERSION "([^"]+)"\).*/\1/p' version.inc)"
@@ -68,7 +82,7 @@ codesign --verify --deep --strict --verbose=2 "$app"
 }
 grep -q -- '--help' build/xl-cli-help.txt
 ln -s /Applications "$stage/Applications"
-base="Prusa-Slicer-XL-Plus-$version-arm64-$(git rev-parse --short HEAD)"
+base="Prusa-Slicer-XL-Plus-$version-arm64-$(git rev-parse --short HEAD)${XL_LOCAL_SUFFIX:-}"
 name="$base.dmg"
 if ! hdiutil create -ov -format UDZO -volname "Prusa Slicer XL+" -srcfolder "$stage" "build/$name" \
     || ! hdiutil verify "build/$name"; then
@@ -82,3 +96,4 @@ if ! hdiutil create -ov -format UDZO -volname "Prusa Slicer XL+" -srcfolder "$st
     codesign --verify --deep --strict --verbose=2 "$stage/check/Prusa Slicer XL+.app"
 fi
 (cd build && shasum -a 256 "$name" > "$name.sha256" && shasum -a 256 -c "$name.sha256")
+printf '%s\n' "$name" > build/xl-package.txt
